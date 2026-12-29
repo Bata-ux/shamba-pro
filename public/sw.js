@@ -1,10 +1,10 @@
 // Keeps the app itself on the phone. Farm records live in IndexedDB and are not touched here.
-const CACHE = 'shamba-v2';
-const PAGES = ['/', '/animals', '/animals/view', '/produce', '/crops', '/crops/view', '/stock', '/stock/view', '/money', '/tasks', '/reports', '/assistant', '/contacts', '/settings'];
+const CACHE = 'shamba-v3';
+const PAGES = ['/', '/welcome', '/animals', '/animals/view', '/produce', '/crops', '/crops/view', '/stock', '/stock/view', '/money', '/tasks', '/reports', '/assistant', '/contacts', '/settings'];
 
 async function keepPages() {
   const cache = await caches.open(CACHE);
-  await cache.addAll(['/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', ...['animals.json', 'grass.webp', 'soil.webp', 'road.webp', 'mulch.webp', 'tiles/grass.webp', 'tiles/bare.webp', 'tiles/road.webp'].map((f) => `/farm/${f}`)]);
+  await cache.addAll(['/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', ...['animals.json', 'grass.webp', 'soil.webp', 'road.webp', 'mulch.webp', 'tiles/grass.webp', 'tiles/bare.webp', 'tiles/road.webp', 'views/sunset.webp', 'views/matooke.webp', ...['cattle', 'ankole', 'goat', 'sheep', 'pig', 'chicken', 'rabbit'].map((a) => `animals/${a}.webp`)].map((f) => `/farm/${f}`)]);
   const files = new Set();
   for (const page of PAGES) {
     const res = await fetch(page, { cache: 'reload' });

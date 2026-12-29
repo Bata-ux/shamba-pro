@@ -4,12 +4,12 @@
 
 :root {
   color-scheme: light;
-  --bg: #ffffff; --soft: #f1f5ec; --panel: #ffffff; --ink: #10261c; --mute: #56695e; --line: #dce4d8;
+  --bg: #f5f8f0; --soft: #e8efe1; --panel: #ffffff; --ink: #10261c; --mute: #56695e; --line: #dce4d8;
   --deep: #0e3b2b; --on-deep: #f3f8ef; --deep-2: #18503b; --leaf: #1f7a4d; --leaf-soft: #ddf0df;
   --sun: #ffc928; --on-sun: #2a2000; --clay: #b23a1e; --clay-soft: #fbe5de; --amber-soft: #fff1c4; --amber: #7a5600;
   --series-1: #1f7a4d; --series-2: #e0a100; --murram: #b9643f;
 }
-:root[data-theme='dark'] {
+[data-theme='dark'] {
   color-scheme: dark;
   --bg: #0b1812; --soft: #12231b; --panel: #14271e; --ink: #ecf4ea; --mute: #a2b5a8; --line: #264034;
   --deep: #06120c; --on-deep: #ecf4ea; --deep-2: #17362a; --leaf: #67c58c; --leaf-soft: #1a4030;
@@ -22,8 +22,9 @@
   --color-deep2: var(--deep-2); --color-leaf: var(--leaf); --color-leafsoft: var(--leaf-soft); --color-sun: var(--sun);
   --color-onsun: var(--on-sun); --color-clay: var(--clay); --color-claysoft: var(--clay-soft);
   --color-amber: var(--amber); --color-ambersoft: var(--amber-soft);
-  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
-  --font-display: 'Gabarito Variable', 'Hanken Grotesk Variable', system-ui, sans-serif;
+  /* Avenir Next is licensed, so it is used where the device has it (Macs, iPhones, Microsoft Office). Nunito Sans is the closest free match. */
+  --font-sans: 'Avenir Next LT Pro', 'Avenir Next', 'Nunito Sans Variable', system-ui, sans-serif;
+  --font-display: var(--font-sans);
 }
 @layer base {
   html { scroll-padding-top: 5rem; -webkit-text-size-adjust: 100%; }
@@ -36,7 +37,7 @@
 }
 @utility num { font-variant-numeric: tabular-nums; }
 @utility field {
-  width: 100%; min-height: 3rem; border-radius: 0.75rem; border: 1.5px solid var(--line); background: var(--bg);
+  width: 100%; min-height: 3rem; border-radius: 0.75rem; border: 1.5px solid var(--line); background: var(--panel);
   color: var(--ink); padding: 0.55rem 0.85rem; font-size: 1rem;
   &:focus { border-color: var(--leaf); outline: 2px solid var(--leaf); outline-offset: -1px; box-shadow: none; }
 }

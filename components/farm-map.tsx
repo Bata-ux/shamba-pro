@@ -6,6 +6,8 @@ import { growth } from '@/lib/calc';
 import { useT } from '@/lib/i18n';
 import type { Data } from '@/lib/types';
 import type { Day } from '@/lib/dates';
+import { asset } from '@/lib/scene/asset';
+import { cropTile } from './pics';
 import { layout, modelOf } from '@/lib/scene/layout';
 
 const hash = (s: string) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
@@ -13,7 +15,7 @@ const randoms = (seed: number) => () => ((seed = (Math.imul(seed, 1664525) + 101
 
 /** A repeating aerial picture of the crop, made from the same plants as the 3D farm (scripts/tiles.ts). */
 function Ground({ id, tile, back, angle }: { id: string; tile: string; back: string; angle: number }) {
-  return <pattern id={id} patternUnits="userSpaceOnUse" width="190" height="190" patternTransform={`rotate(${angle})`}><rect width="191" height="191" fill={back} /><image href={`/farm/tiles/${tile}.webp`} width="191" height="191" preserveAspectRatio="none" /></pattern>;
+  return <pattern id={id} patternUnits="userSpaceOnUse" width="190" height="190" patternTransform={`rotate(${angle})`}><rect width="191" height="191" fill={back} /><image href={tile} width="191" height="191" preserveAspectRatio="none" /></pattern>;
 }
 
 export function FarmMap({ d, today, still, className = '' }: { d: Pick<Data, 'plots' | 'crops' | 'animals'>; today: Day; still?: boolean; className?: string }) {
@@ -42,7 +44,7 @@ export function FarmMap({ d, today, still, className = '' }: { d: Pick<Data, 'pl
       const pts = [[x0 + j(), y0 + j()], [x1 + j(), y0 + j()], [x1 + j(), y1 + j()], [x0 + j(), y1 + j()]];
       const crops = d.crops.filter((c) => c.plot_id === p.id && c.status === 'growing');
       const crop = crops[0];
-      const style = p.use === 'grazing' ? { tile: 'grass', back: '#8aa846' } : crop ? { tile: `${(CROPS[crop.crop] ? crop.crop : 'Other').toLowerCase().replaceAll(' ', '-')}${(growth(crop, today) ?? 1) < 0.45 ? '-young' : ''}`, back: (CROPS[crop.crop] ?? CROPS.Other).ground } : { tile: 'bare', back: '#a45f3c' };
+      const style = p.use === 'grazing' ? { tile: asset('tiles/grass.webp'), back: '#8aa846' } : crop ? { tile: cropTile(crop, today), back: (CROPS[crop.crop] ?? CROPS.Other).ground } : { tile: asset('tiles/bare.webp'), back: '#a45f3c' };
       const g = crop ? growth(crop, today) : null;
       const herd = p.use === 'grazing' ? d.animals.filter((a) => a.status === 'active' && a.place?.toLowerCase() === p.name.toLowerCase()) : [];
       const dots = herd.filter((a) => a.species !== 'other').flatMap((a) => Array.from({ length: Math.min(a.count, 12) }, () => ({ kind: modelOf({ species: a.species, breed: a.breed ?? undefined }), size: a.species === 'cattle' ? 36 : a.species === 'chicken' || a.species === 'rabbit' ? 15 : 24 }))).slice(0, 30)
@@ -52,7 +54,7 @@ export function FarmMap({ d, today, still, className = '' }: { d: Pick<Data, 'pl
   }, [d.plots, d.crops, d.animals, size, today]);
 
   return (
-    <div ref={ref} className={`relative overflow-hidden ${className}`} style={{ background: '#b9643f url(/farm/tiles/road.webp) 0 0 / 190px' }}>
+    <div ref={ref} className={`relative overflow-hidden ${className}`} style={{ background: `#b9643f url(${asset('tiles/road.webp')}) 0 0 / 190px` }}>
       <svg width={size.w} height={size.h} className="absolute inset-0 block" role={still ? 'img' : 'group'} aria-label={t('Map of the farm')}>
         <defs>{tiles.map((x) => <Ground key={x.p.id} id={`${uid}${x.p.id}`} angle={x.angle} {...x.style} />)}</defs>
         {tiles.map((x) => {
@@ -74,7 +76,7 @@ export function FarmMap({ d, today, still, className = '' }: { d: Pick<Data, 'pl
               <polygon points={pts} fill={`url(#${uid}${x.p.id})`} stroke={`url(#${uid}${x.p.id})`} strokeWidth="7" strokeLinejoin="round" />
               {x.dots.map((q, i) => (
                 <g key={i} transform={`translate(${q.x} ${q.y}) rotate(${q.a})`}>
-                  <ellipse cx={2} cy={3} rx={q.size * 0.42} ry={q.size * 0.15} fill="#000" opacity=".3" /><image href={`/farm/tiles/a-${q.kind}.webp`} x={-q.size / 2} y={-q.size / 2} width={q.size} height={q.size} />
+                  <ellipse cx={2} cy={3} rx={q.size * 0.42} ry={q.size * 0.15} fill="#000" opacity=".3" /><image href={asset(`tiles/a-${q.kind}.webp`)} x={-q.size / 2} y={-q.size / 2} width={q.size} height={q.size} />
                 </g>
               ))}
               {!still && x.w > 64 && (

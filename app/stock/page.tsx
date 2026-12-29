@@ -6,6 +6,7 @@ import { daysLeft, stockLevels, stockValue } from '@/lib/calc';
 import { daysBetween } from '@/lib/dates';
 import { CATEGORIES } from '@/lib/options';
 import { useForms } from '@/components/forms';
+import { ItemPic } from '@/components/pics';
 import { Button, Choice, Empty, List, Page, Pill, Row, Section } from '@/components/ui';
 
 export default function Stock() {
@@ -28,7 +29,7 @@ export default function Stock() {
                     const n = levels.get(i.id) ?? 0;
                     const left = daysLeft(i, d.moves, today);
                     const exp = i.expires_on && n > 0 ? daysBetween(today, i.expires_on) : null;
-                    return <Row key={i.id} href={`/stock/view?id=${encodeURIComponent(i.id)}`}
+                    return <Row key={i.id} lead={<ItemPic category={i.category} />} href={`/stock/view?id=${encodeURIComponent(i.id)}`}
                       title={i.category === 'Produce' ? t(i.name) : i.name}
                       sub={<span className="mt-0.5 flex flex-wrap items-center gap-1.5">
                         {n <= 0 ? <Pill tone="bad">{t('Run out')}</Pill> : i.reorder_at && n <= i.reorder_at ? <Pill tone="warn">{t('Low')}</Pill> : null}

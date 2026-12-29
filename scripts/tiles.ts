@@ -55,5 +55,24 @@ export async function drawAnimal(name: string, px = 96): Promise<string> {
   r.dispose(); r.forceContextLoss();
   return url;
 }
+/** Each animal from the front quarter on a clear background, for lists and cards. */
+export async function drawPortrait(name: string, px = 320): Promise<string> {
+  const g = unpack((await (await fetch(`/farm/close-${name}.json`)).json())[name]); g.computeBoundingSphere();
+  const s = g.boundingSphere!, r = new WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), scene = new Scene(), cam = new OrthographicCamera(-s.radius, s.radius, s.radius, -s.radius, 0.1, 50), sun = new DirectionalLight('#fff3dc', 4);
+  r.setSize(px, px, false); r.toneMapping = AgXToneMapping; r.toneMappingExposure = 1.15;
+  const to = s.center; cam.position.set(to.x + 5, to.y + 2.2, to.z + 8); cam.lookAt(to);
+  sun.position.set(to.x + 3, to.y + 7, to.z + 7); sun.target.position.copy(to);
+  scene.add(sun, sun.target, new HemisphereLight('#dfeaf5', '#8a8a60', 1.9), new Mesh(g, alive(new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }))));
+  r.render(scene, cam);
+  // Trim to the animal, then centre it.
+  const w = document.createElement('canvas'), c = w.getContext('2d', { willReadFrequently: true })!; w.width = w.height = px; c.drawImage(r.domElement, 0, 0);
+  const a = c.getImageData(0, 0, px, px).data; let x0 = px, x1 = 0, y0 = px, y1 = 0;
+  for (let i = 0; i < px * px; i++) if (a[i * 4 + 3] > 20) { const x = i % px, y = Math.floor(i / px); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const k = (px * 0.94) / Math.max(x1 - x0, y1 - y0), out = document.createElement('canvas'), o = out.getContext('2d')!; out.width = out.height = px;
+  o.filter = 'saturate(1.2) contrast(1.06)'; o.imageSmoothingQuality = 'high'; o.drawImage(w, x0, y0, x1 - x0, y1 - y0, (px - (x1 - x0) * k) / 2, (px - (y1 - y0) * k) / 2, (x1 - x0) * k, (y1 - y0) * k);
+  const url = out.toDataURL('image/webp', 0.86);
+  r.dispose(); r.forceContextLoss();
+  return url;
+}
 export const ANIMALS = ['cattle', 'ankole', 'goat', 'sheep', 'pig', 'chicken', 'rabbit'];
 export const TILES = [...Object.keys(PLANTS), 'grass', 'bare', 'road'];

@@ -4,6 +4,7 @@ import { useT } from '@/lib/i18n';
 import { growth, round, sum } from '@/lib/calc';
 import { useForms } from '@/components/forms';
 import { FarmScene } from '@/components/farm-scene';
+import { CropPic } from '@/components/pics';
 import { Button, Empty, List, Page, Pill, Row, Section } from '@/components/ui';
 
 export default function Crops() {
@@ -26,7 +27,7 @@ export default function Crops() {
                   {p.use === 'grazing' ? <p className="rounded-2xl bg-soft px-5 py-5 text-mute">{t('Grazing')}: {d.animals.filter((a) => a.status === 'active' && a.place?.toLowerCase() === p.name.toLowerCase()).map((a) => a.name).join(', ') || t('no animals here now')}</p>
                     : crops.length ? <List>{crops.map((c) => {
                       const g = growth(c, today);
-                      return <Row key={c.id} href={`/crops/view?id=${c.id}`} title={<span className="flex flex-wrap items-center gap-2">{t(c.crop)}{g !== null && g >= 1 && <Pill tone="warn">{t('Ready')}</Pill>}</span>} sub={[c.variety, t('planted {date}', { date: date(c.planted_on, 'long') })].filter(Boolean).join(' · ')} end={g !== null && `${Math.round(g * 100)}%`} endSub={c.harvest_on && date(c.harvest_on)} />;
+                      return <Row key={c.id} lead={<CropPic crop={c} today={today} />} href={`/crops/view?id=${c.id}`} title={<span className="flex flex-wrap items-center gap-2">{t(c.crop)}{g !== null && g >= 1 && <Pill tone="warn">{t('Ready')}</Pill>}</span>} sub={[c.variety, t('planted {date}', { date: date(c.planted_on, 'long') })].filter(Boolean).join(' · ')} end={g !== null && `${Math.round(g * 100)}%`} endSub={c.harvest_on && date(c.harvest_on)} />;
                     })}</List>
                     : <button type="button" onClick={() => forms.crop(p.id)} className="min-h-16 w-full rounded-2xl border-2 border-dashed border-line px-5 text-left font-semibold text-mute hover:border-leaf hover:text-ink">{t('Bare ground. Plant something here.')}</button>}
                 </Section>

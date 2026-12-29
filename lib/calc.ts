@@ -81,6 +81,9 @@ export const growth = (c: Crop, today: Day): number | null =>
 
 export type Alert = {
   key: string; level: 'urgent' | 'soon'; href: string;
+  kind: 'out' | 'low' | 'end' | 'expired' | 'expires' | 'hold' | 'birth' | 'harvest';
+  /** The item, animal or crop it is about. */
+  of: string;
   /** Translated by the caller: text is a phrase with {placeholders}. */
   text: string; vars: Record<string, string | number>;
 };
@@ -92,15 +95,15 @@ export function alerts(d: Data, today: Day): Alert[] {
     const level = levels.get(i.id) ?? 0;
     const href = `/stock/view?id=${encodeURIComponent(i.id)}`;
     const left = daysLeft(i, d.moves, today);
-    if (level <= 0 && i.reorder_at) out.push({ key: `out${i.id}`, level: 'urgent', href, text: '{name} has run out', vars: { name: i.name } });
+    if (level <= 0 && i.reorder_at) out.push({ key: `out${i.id}`, kind: 'out', of: i.id, level: 'urgent', href, text: '{name} has run out', vars: { name: i.name } });
     else if (i.reorder_at && level <= i.reorder_at)
-      out.push({ key: `low${i.id}`, level: 'soon', href, text: '{name} is low: {n} {unit} left', vars: { name: i.name, n: level, unit: i.unit } });
+      out.push({ key: `low${i.id}`, kind: 'low', of: i.id, level: 'soon', href, text: '{name} is low: {n} {unit} left', vars: { name: i.name, n: level, unit: i.unit } });
     else if (level > 0 && left !== null && left <= 7)
-      out.push({ key: `end${i.id}`, level: 'soon', href, text: '{name} will last about {n} more days', vars: { name: i.name, n: left } });
+      out.push({ key: `end${i.id}`, kind: 'end', of: i.id, level: 'soon', href, text: '{name} will last about {n} more days', vars: { name: i.name, n: left } });
     if (level > 0 && i.expires_on) {
       const n = daysBetween(today, i.expires_on);
-      if (n < 0) out.push({ key: `exp${i.id}`, level: 'urgent', href, text: '{name} has expired', vars: { name: i.name } });
-      else if (n <= 30) out.push({ key: `exp${i.id}`, level: 'soon', href, text: '{name} expires in {n} days', vars: { name: i.name, n } });
+      if (n < 0) out.push({ key: `exp${i.id}`, kind: 'expired', of: i.id, level: 'urgent', href, text: '{name} has expired', vars: { name: i.name } });
+      else if (n <= 30) out.push({ key: `exp${i.id}`, kind: 'expires', of: i.id, level: 'soon', href, text: '{name} expires in {n} days', vars: { name: i.name, n } });
     }
   }
   const active = d.animals.filter((a) => a.status === 'active');
@@ -108,14 +111,14 @@ export function alerts(d: Data, today: Day): Alert[] {
     const href = `/animals/view?id=${a.id}`;
     const milk = SPECIES[a.species].gives ? heldUntil(a.id, d.health, today, 'milk') : null;
     if (milk) out.push({
-      key: `hold${a.id}`, level: 'urgent', href, vars: { name: a.name, date: milk },
+      key: `hold${a.id}`, kind: 'hold', of: a.id, level: 'urgent', href, vars: { name: a.name, date: milk },
       text: SPECIES[a.species].gives === 'eggs' ? 'Do not sell eggs from {name} until after {date}' : 'Do not sell milk from {name} until after {date}',
     });
     const b = d.breeding.find((x) => x.animal_id === a.id && x.outcome === 'waiting' && x.due_on);
     if (b) {
       const n = daysBetween(today, b.due_on!);
-      if (n < 0) out.push({ key: `due${b.id}`, level: 'urgent', href, text: '{name} was due to give birth {n} days ago', vars: { name: a.name, n: -n } });
-      else if (n <= 21) out.push({ key: `due${b.id}`, level: 'soon', href, text: '{name} is due to give birth in {n} days', vars: { name: a.name, n } });
+      if (n < 0) out.push({ key: `due${b.id}`, kind: 'birth', of: a.id, level: 'urgent', href, text: '{name} was due to give birth {n} days ago', vars: { name: a.name, n: -n } });
+      else if (n <= 21) out.push({ key: `due${b.id}`, kind: 'birth', of: a.id, level: 'soon', href, text: '{name} is due to give birth in {n} days', vars: { name: a.name, n } });
     }
   }
   for (const c of d.crops) {
@@ -123,7 +126,7 @@ export function alerts(d: Data, today: Day): Alert[] {
     const n = daysBetween(today, c.harvest_on);
     const plot = d.plots.find((p) => p.id === c.plot_id)?.name ?? '';
     if (n <= 10) out.push({
-      key: `har${c.id}`, level: 'soon', href: `/crops/view?id=${c.id}`, vars: { crop: c.crop, plot, n },
+      key: `har${c.id}`, kind: 'harvest', of: c.id, level: 'soon', href: `/crops/view?id=${c.id}`, vars: { crop: c.crop, plot, n },
       text: n <= 0 ? '{crop} in {plot} is ready to harvest' : '{crop} in {plot} is ready in {n} days',
     });
   }

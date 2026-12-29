@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import '@fontsource-variable/gabarito/index.css';
-import '@fontsource-variable/hanken-grotesk/index.css';
+import '@fontsource-variable/nunito-sans/index.css';
 import './globals.css';
 import { LangProvider } from '@/lib/i18n';
 import { FarmProvider } from '@/lib/farm';

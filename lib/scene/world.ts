@@ -4,6 +4,7 @@ import {
   Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type Material, type Texture,
 } from 'three';
 import type { Species } from '../types';
+import { asset } from './asset';
 import { layout, modelOf } from './layout';
 import { far, hash, pasture, PLANTS, seeded, shade } from './plants';
 
@@ -19,7 +20,6 @@ export type WorldOptions = {
 };
 
 const UP = new Vector3(0, 1, 0);
-const BASE = '/farm/';
 const clock = { value: 0 };
 export const cloud = { value: 1 };
 
@@ -78,7 +78,7 @@ type Packed = { lo: number[]; span: number; p: string; c: string; i: string };
 const files = new Map<string, Promise<Record<string, Packed>>>();
 function loadHerd(file: string) {
   let f = files.get(file);
-  if (!f) files.set(file, (f = fetch(`${BASE}${file}.json`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).catch((e) => { files.delete(file); throw e; })));
+  if (!f) files.set(file, (f = fetch(asset(`${file}.json`)).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).catch((e) => { files.delete(file); throw e; })));
   return f;
 }
 export function unpack(a: Packed) {
@@ -138,7 +138,7 @@ export class World {
     const load = new TextureLoader(), waits: Promise<void>[] = [];
     const tex = (name: string) => {
       let t!: Texture;
-      waits.push(new Promise((ok, no) => { t = load.load(`${BASE}${name}.webp`, () => ok(), undefined, no); }));
+      waits.push(new Promise((ok, no) => { t = load.load(asset(`${name}.webp`), () => ok(), undefined, no); }));
       t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 8;
       return t;
     };

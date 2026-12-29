@@ -108,19 +108,18 @@ export function Empty({ title, text, children }: { title: string; text: string; 
 }
 
 /** The recent days as a small line, for the shape only: the numbers are beside it. */
-function Spark({ values }: { values: number[] }) {
+export function Spark({ values }: { values: number[] }) {
   const lo = Math.min(...values), hi = Math.max(...values), at = values.map((v, i) => `${((i / (values.length - 1)) * 100).toFixed(1)},${(28 - ((v - lo) / (hi - lo || 1)) * 24).toFixed(1)}`);
   if (hi === lo) return null;
   return (
-    <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-9 w-full text-leaf" aria-hidden>
-      <polygon points={`0,32 ${at.join(' ')} 100,32`} fill="currentColor" opacity=".1" /><polyline points={at.join(' ')} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity=".55" />
+    <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-11 w-full" aria-hidden>
+      <polygon points={`0,32 ${at.join(' ')} 100,32`} fill="currentColor" opacity=".14" /><polyline points={at.join(' ')} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity=".55" />
     </svg>
   );
 }
-export function Figure({ label, value, note, tone, spark }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'bad'; spark?: number[] }) {
+export function Figure({ label, value, note, tone }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'bad' }) {
   return (
-    <div className={cx('relative min-w-0', spark && '!pb-11')}>
-      {spark && <dd className="contents"><Spark values={spark} /></dd>}
+    <div className="min-w-0">
       <dt className="text-[15px] text-mute">{label}</dt>
       <dd className={cx('num font-display text-[26px] leading-tight font-bold sm:text-[30px]', tone === 'bad' && 'text-clay')}>{value}</dd>
       {note && <dd className="mt-0.5 text-[14px] text-mute">{note}</dd>}

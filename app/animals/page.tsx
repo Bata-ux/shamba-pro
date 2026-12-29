@@ -5,8 +5,9 @@ import { useFarm } from '@/lib/farm';
 import { useT } from '@/lib/i18n';
 import { ageParts, heldUntil, sum } from '@/lib/calc';
 import { SPECIES } from '@/lib/options';
+import { AnimalPic } from '@/components/pics';
 import { useForms } from '@/components/forms';
-import { Button, Choice, EarTag, Empty, List, Page, Pill, Row } from '@/components/ui';
+import { Button, Choice, Empty, List, Page, Pill, Row } from '@/components/ui';
 
 export default function Animals() {
   const { d, today } = useFarm();
@@ -37,11 +38,11 @@ export default function Animals() {
                 const age = a.born && ageParts(a.born, today);
                 const held = heldUntil(a.id, d.health, today, 'milk');
                 const due = d.breeding.find((b) => b.animal_id === a.id && b.outcome === 'waiting');
-                return <Row key={a.id} href={`/animals/view?id=${a.id}`} lead={<EarTag animal={a} />}
+                return <Row key={a.id} href={`/animals/view?id=${a.id}`} lead={<AnimalPic animal={a} />}
                   title={<span className="flex flex-wrap items-center gap-2">{a.name}{a.count > 1 && <span className="num text-mute">× {a.count}</span>}
                     {a.status !== 'active' ? <Pill>{a.status === 'sold' ? t('Sold') : t('Died')}{a.left_on && ` ${date(a.left_on)}`}</Pill> : <>
                       {held && <Pill tone="bad">{t('Hold until {date}', { date: date(held) })}</Pill>}{due && <Pill tone="warn">{t('Pregnant')}</Pill>}</>}</span>}
-                  sub={[a.breed || t(SPECIES[a.species].label), a.place].filter(Boolean).join(' · ')} end={age && t(`{n} ${age.unit}`, { n: age.n })} />;
+                  sub={[a.tag, a.breed || t(SPECIES[a.species].label), a.place].filter(Boolean).join(' · ')} end={age && t(`{n} ${age.unit}`, { n: age.n })} />;
               })}
             </List>
           ) : <p className="rounded-2xl bg-soft px-5 py-6 text-mute">{t('Nothing matches.')}</p>}

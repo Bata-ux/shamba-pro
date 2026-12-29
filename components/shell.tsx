@@ -1,10 +1,11 @@
 'use client';
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Banknote, ChartColumn, CircleCheckBig, Cloud, CloudAlert, CloudOff, House, Menu, MessageCircleQuestion, Milk, Package, Phone, Plus, RefreshCw, Settings, Sprout } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Banknote, ChartColumn, CircleCheckBig, Cloud, CloudAlert, CloudOff, House, LogOut, Menu, MessageCircleQuestion, Milk, Package, Phone, Plus, RefreshCw, Settings, Sprout } from 'lucide-react';
 import { useFarm } from '@/lib/farm';
 import { useT } from '@/lib/i18n';
+import { enter, leave, useInside } from '@/lib/front';
 import { startSync, sync, syncStore } from '@/lib/cloud';
 import { useForms } from './forms';
 import { Sheet } from './ui';
@@ -65,6 +66,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const { t } = useT();
   const path = usePathname();
   const forms = useForms();
+  const router = useRouter();
   const [sheet, setSheet] = useState<'more' | 'add' | null>(null);
   useEffect(() => setSheet(null), [path]);
   useEffect(() => startSync(), []);
@@ -73,8 +75,19 @@ export function Shell({ children }: { children: ReactNode }) {
     navigator.storage?.persist?.().catch(() => {});
   }, []);
 
+  const inside = useInside();
+  const front = !farm || path === '/welcome' || (path === '/' && !inside);
+  // A farm that has just been set up, opened or joined goes straight to Today.
+  const had = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!ready) return;
+    if (farm && (had.current === false || (path !== '/' && path !== '/welcome'))) enter();
+    if (farm && had.current === false && path === '/welcome') router.replace('/');
+    had.current = !!farm;
+  }, [ready, farm, path, router]);
+
   if (!ready) return <div className="grid min-h-dvh place-items-center bg-deep"><Logo size={72} /></div>;
-  if (!farm) return <Welcome />;
+  if (front) return <Welcome />;
 
   const add: [string, () => void][] = [
     [t('Money in'), () => forms.money('income')], [t('Money out'), () => forms.money('expense')],
@@ -103,11 +116,12 @@ export function Shell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
+        <Link href="/welcome" onClick={leave} className="mt-3 flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold text-ondeep/80 hover:bg-deep2"><LogOut size={20} /> {t('Exit to main page')}</Link>
         <SyncBadge />
       </aside>
       {demo && (
-        <div className="noprint flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-[#06120c] px-4 py-1.5 text-center text-[14px] font-semibold text-white/85">
-          {t('Sample farm: nothing here is real.')} <Link href="/settings#start" className="py-1 text-sun underline underline-offset-4">{t('Set up my farm')}</Link>
+        <div className="noprint flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-[#06120c] px-3 sm:gap-x-4 py-1.5 text-center text-[14px] font-semibold text-white/85">
+          {t('Sample farm: nothing here is real.')} <Link href="/settings#start" className="py-1 text-sun underline underline-offset-4">{t('Set up my farm')}</Link> <Link href="/welcome" onClick={leave} className="inline-flex items-center gap-1.5 py-1 underline underline-offset-4"><LogOut size={16} /><span className="sr-only sm:not-sr-only">{t('Exit')}</span></Link>
         </div>
       )}
       <main id="main" className="min-h-dvh pb-32 lg:pb-0">{children}</main>
@@ -124,6 +138,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="grid grid-cols-2 gap-2">
             {[...NAV.slice(2, 4), ...NAV.slice(5)].map((n) => <Link key={n.href} href={n.href} onClick={() => setSheet(null)} className="flex min-h-14 items-center gap-3 rounded-2xl bg-soft px-4 font-semibold"><n.icon size={21} className="shrink-0 text-leaf" />{t(n.label)}</Link>)}
           </div>
+          <Link href="/welcome" onClick={() => { setSheet(null); leave(); }} className="mt-2 flex min-h-14 items-center justify-center gap-3 rounded-2xl border-[1.5px] border-line px-4 font-semibold"><LogOut size={20} />{t('Exit to main page')}</Link>
           <div className="mt-3 rounded-2xl bg-deep p-1"><SyncBadge /></div>
         </Sheet>
       )}

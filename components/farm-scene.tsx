@@ -8,6 +8,7 @@ import { one, toScene } from '@/lib/scene/from-farm';
 import type { World, ScenePlot, View } from '@/lib/scene/world';
 import type { Animal, Crop, Data } from '@/lib/types';
 import type { Day } from '@/lib/dates';
+import { asset } from '@/lib/scene/asset';
 import { FarmMap } from './farm-map';
 
 type Farm = Pick<Data, 'plots' | 'crops' | 'animals'>;
@@ -134,7 +135,7 @@ export function AnimalScene({ animal, className = '', children }: { animal: Anim
   if (animal.species === 'other') return null;
   return (
     <div className={`relative isolate overflow-hidden bg-deep ${className}`}>
-      <Scene plots={plots} scope="animal" label={t(animal.name)} behind={<div className="size-full bg-[url(/farm/tiles/grass.webp)]" />} />
+      <Scene plots={plots} scope="animal" label={t(animal.name)} behind={<div className="size-full" style={{ background: `url(${asset('tiles/grass.webp')})` }} />} />
       {children}
     </div>
   );

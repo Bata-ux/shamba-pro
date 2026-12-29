@@ -48,4 +48,6 @@ Stock levels are never stored. They are the sum of what came in and went out, so
 
 The ground photographs come from [Poly Haven](https://polyhaven.com) and are free to use (CC0).
 
+Avenir Next is a licensed font, so its files are not in this repository. Devices that have it show it; others get Nunito Sans.
+
 Detail pages use `?id=` rather than a path, so the whole interface can be wrapped as a phone app later.

@@ -3,11 +3,13 @@ import type { Day } from './dates';
 export type Base = { id: string; updated_at: number; deleted: 0 | 1; dirty: 0 | 1 };
 export type Species = 'cattle' | 'goat' | 'sheep' | 'chicken' | 'turkey' | 'rabbit' | 'other';
 
-export type Farm = Base & { name: string; owner?: string; place?: string; currency: string };
+export type Farm = Base & { name: string; owner?: string; place?: string; currency: string; milk_goal?: number; profit_goal?: number };
 export type Animal = Base & {
   name: string; tag?: string; species: Species; breed?: string; sex?: 'female' | 'male';
   born?: Day; count: number; place?: string; producing?: boolean; mother_id?: string;
-  status: 'active' | 'sold' | 'dead'; left_on?: Day; notes?: string;
+  status: 'active' | 'sold' | 'dead' | 'given'; left_on?: Day;
+  /** Who it was passed on to. */
+  given_to?: string; notes?: string;
 };
 /** One animal's milk (litres) or eggs (count) for one day. The id is `${animal_id}_${date}`. */
 export type Produce = Base & { animal_id: string; date: Day; am?: number; pm?: number };

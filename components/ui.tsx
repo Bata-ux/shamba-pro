@@ -51,7 +51,7 @@ export function Page({ title, sub, back, actions, stage, children }: { title: Re
 export function Section({ title, action, children, className }: { title: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={cx('min-w-0', className)}>
-      <div className="mb-3 flex min-h-10 items-center justify-between gap-3">
+      <div className="mb-3 flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="text-[22px] font-bold">{title}</h2>
         {action}
       </div>

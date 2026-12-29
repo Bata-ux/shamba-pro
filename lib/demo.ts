@@ -21,8 +21,9 @@ export function demoRows(today = now()): { farm: Farm[] } & Data {
     { name: 'Kato', tag: 'G04', species: 'goat', breed: 'Boer', sex: 'male', born: ago(800), place: 'Goat shed' },
     { name: 'Nansubuga', tag: 'G07', species: 'goat', breed: 'Mubende', sex: 'female', born: ago(950), place: 'Goat shed' },
     { name: 'Layers, house 1', tag: 'L1', species: 'chicken', breed: 'Kuroiler', sex: 'female', born: ago(300), place: 'Poultry house', count: 120, producing: true },
+    { name: 'Wasswa', tag: 'G02', species: 'goat', breed: 'Mubende', sex: 'male', born: ago(420), place: 'Goat shed', status: 'given', left_on: ago(45), given_to: 'A neighbour (sample)' },
   ].map((a) => row({ count: 1, status: 'active', ...a }) as Data['animals'][number]);
-  const [nakato, babirye, , kirabo, suubi, kato, nansubuga, layers] = animals;
+  const [nakato, babirye, mugisha, kirabo, suubi, kato, nansubuga, layers] = animals;
 
   const produce: Data['produce'] = [];
   const litres: [string, number][] = [[nakato.id, 9.5], [babirye.id, 7.5], [kirabo.id, 6]];
@@ -81,6 +82,7 @@ export function demoRows(today = now()): { farm: Farm[] } & Data {
     row({ animal_id: nakato.id, date: ago(120), type: 'Vaccination', title: 'Foot and mouth', cost: 15000, next_due: addDays(today, 62) }),
     row({ animal_id: kato.id, date: ago(90), type: 'Deworming', title: 'Deworming', next_due: addDays(today, 1) }),
     row({ animal_id: layers.id, date: ago(85), type: 'Vaccination', title: 'Newcastle', next_due: addDays(today, 5) }),
+    ...[babirye, mugisha, kirabo].map((a) => row({ animal_id: a.id, date: ago(120), type: 'Vaccination', title: 'Foot and mouth' })),
   ];
   moves.push({ ...row({}), id: `${health[0].id}:moves`, ref: health[0].id, item_id: oxy.id, date: ago(2), qty: -20, reason: 'used', notes: 'Mastitis: Babirye' });
   money.push({ ...row({}), id: `${health[0].id}:money`, ref: health[0].id, date: ago(2), kind: 'expense', category: 'Vet', amount: 40000, notes: 'Mastitis: Babirye' });
@@ -121,7 +123,7 @@ export function demoRows(today = now()): { farm: Farm[] } & Data {
     { name: 'Sample vet', role: 'Vet', phone: '0700 000 001', place: 'Replace with your own vet' },
     { name: 'Dairy co-operative', role: 'Buyer', phone: '0700 000 002', place: 'Sample entry' },
   ].map(row);
-  const farm = [{ id: 'farm', ...base, name: 'Kasozi Hill Farm', owner: '', place: 'Sample farm', currency: 'UGX' }];
+  const farm = [{ id: 'farm', ...base, name: 'Kasozi Hill Farm', owner: '', place: 'Sample farm', currency: 'UGX', milk_goal: 48, profit_goal: 1500000 }];
   return { farm, animals, produce, weights, health, breeding, plots, crops, fieldlog, items, moves, money, tasks, contacts };
 }
 

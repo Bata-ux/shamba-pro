@@ -4,6 +4,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 import { useFarm } from '@/lib/farm';
 import { useT } from '@/lib/i18n';
+import { insights } from '@/lib/insight';
 import { alerts, growth, moneyIn, producePerDay, sum, trend } from '@/lib/calc';
 import { addDays, daysBetween, lastDays } from '@/lib/dates';
 import { SPECIES } from '@/lib/options';
@@ -11,6 +12,7 @@ import { FarmScene } from '@/components/farm-scene';
 import { Attention } from '@/components/attention';
 import { cropTile, Livestock, Ring } from '@/components/pics';
 import { Columns } from '@/components/charts';
+import { Meter, Says } from '@/components/stat';
 import { useForms } from '@/components/forms';
 import { TaskRow } from '@/components/task-row';
 import { Button, ButtonLink, Empty, Section, Spark } from '@/components/ui';
@@ -44,6 +46,7 @@ export default function Today() {
   const hello = hour < 12 ? t('Good morning') : hour < 17 ? t('Good afternoon') : t('Good evening');
   const done = due.filter((x) => x.done_on).length;
   const growing = d.crops.filter((c) => c.status === 'growing').sort((a, b) => (a.harvest_on ?? '9').localeCompare(b.harvest_on ?? '9')).slice(0, 4);
+  const says = useMemo(() => insights(d, farm, today).slice(0, 3), [d, farm, today]);
   const isNew = !d.animals.length && !d.plots.length && !d.items.length;
   const kinds = Object.entries(SPECIES).flatMap(([k, s]) => { const of = active.filter((a) => a.species === k); return of.length ? [{ animal: of[0], label: t(s.label), count: sum(of.map((a) => a.count)) }] : []; });
   const shown = kinds.filter((k) => k.animal.species !== 'other').slice(0, 5), rest = kinds.filter((k) => !shown.includes(k));
@@ -82,6 +85,7 @@ export default function Today() {
                 <span key={k} className="block"><span className="flex flex-wrap justify-between gap-x-2"><span>{t(k)}</span><span className="num font-semibold">{money(n, true)}</span></span>
                   <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/15"><span className={`block h-full rounded-full ${c}`} style={{ width: `${(n / (Math.max(month.income, month.expense) || 1)) * 100}%` }} /></span></span>
               ))}
+              {!!farm?.profit_goal && <span className="block pt-1"><span className="mb-1 flex flex-wrap justify-between gap-x-2"><span>{t('Goal')}</span><span className="num font-semibold">{money(farm.profit_goal, true)}</span></span><Meter value={month.profit / farm.profit_goal} tone={month.profit >= farm.profit_goal ? 'good' : 'warn'} label={t('Profit goal this month')} /></span>}
             </span>
           </Tile>
         </div>
@@ -110,6 +114,8 @@ export default function Today() {
           </section>
         </div>
 
+        {says.length > 0 && <Section title={t('What your records say')} action={<ButtonLink href="/reports" look="quiet" small>{t('Reports')}</ButtonLink>}><Says list={says} /></Section>}
+
         {growing.length > 0 && (
           <Section title={t('In the fields')} action={<ButtonLink href="/crops" look="quiet" small>{t('Crops')}</ButtonLink>}>
             <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4 lg:gap-4">
@@ -135,7 +141,7 @@ export default function Today() {
         {sum(milk) > 0 && (
           <Section title={change ? (change > 0 ? t('Milk is up {n}% on last week', { n: change }) : t('Milk is down {n}% on last week', { n: -change })) : t('Milk, last 14 days')}
             action={<ButtonLink href="/produce" look="quiet" small>{t('Record milk')}</ButtonLink>}>
-            <div className="lift rounded-3xl border border-line bg-panel p-4 sm:p-6"><Columns title={t('Milk, last 14 days')} labels={days.map((x) => date(x))} series={[{ name: t('Milk'), values: milk }]} format={(n) => `${n} L`} /></div>
+            <div className="lift rounded-3xl border border-line bg-panel p-4 sm:p-6"><Columns title={t('Milk, last 14 days')} labels={days.map((x) => date(x))} series={[{ name: t('Milk'), values: milk }]} format={(n) => `${n} L`} goal={farm?.milk_goal ? { value: farm.milk_goal, label: t('Goal: {n} L', { n: farm.milk_goal }) } : undefined} /></div>
           </Section>
         )}
       </div>

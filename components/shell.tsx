@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Banknote, ChartColumn, CircleCheckBig, Cloud, CloudAlert, CloudOff, House, LogOut, Menu, MessageCircleQuestion, Milk, Package, Phone, Plus, RefreshCw, Settings, Sprout } from 'lucide-react';
+import { Banknote, Building2, ChartColumn, CircleCheckBig, Cloud, CloudAlert, CloudOff, House, LogOut, Menu, MessageCircleQuestion, Milk, Package, Phone, Plus, RefreshCw, Settings, Sprout } from 'lucide-react';
 import { useFarm } from '@/lib/farm';
 import { useT } from '@/lib/i18n';
 import { enter, leave, useInside } from '@/lib/front';
@@ -23,7 +23,7 @@ const NAV = [
   { href: '/produce', label: 'Milk and eggs', icon: Milk }, { href: '/crops', label: 'Crops', icon: Sprout },
   { href: '/stock', label: 'Stock', icon: Package }, { href: '/money', label: 'Money', icon: Banknote },
   { href: '/tasks', label: 'Tasks', icon: CircleCheckBig }, { href: '/reports', label: 'Reports', icon: ChartColumn },
-  { href: '/assistant', label: 'Ask', icon: MessageCircleQuestion }, { href: '/contacts', label: 'Contacts', icon: Phone },
+  { href: '/programme', label: 'Programme', icon: Building2 }, { href: '/assistant', label: 'Ask', icon: MessageCircleQuestion }, { href: '/contacts', label: 'Contacts', icon: Phone },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 const isAt = (path: string, href: string) => (href === '/' ? path === '/' : path.startsWith(href));
@@ -87,6 +87,10 @@ export function Shell({ children }: { children: ReactNode }) {
   }, [ready, farm, path, router]);
 
   if (!ready) return <div className="grid min-h-dvh place-items-center bg-deep"><Logo size={72} /></div>;
+  // Someone running a programme may have no farm of their own.
+  if (!farm && path === '/programme') return (
+    <><header className="noprint flex items-center gap-3 bg-deep px-4 py-3 text-ondeep sm:px-8"><Logo /><span className="flex-1 font-display text-xl font-bold">Shamba Pro</span><Link href="/welcome" className="inline-flex min-h-11 items-center gap-2 font-semibold"><LogOut size={19} />{t('Exit')}</Link></header><main id="main">{children}</main></>
+  );
   if (front) return <Welcome />;
 
   const add: [string, () => void][] = [

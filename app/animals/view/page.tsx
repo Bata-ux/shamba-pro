@@ -1,7 +1,7 @@
 'use client';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CircleAlert } from 'lucide-react';
+import { CircleAlert, Printer } from 'lucide-react';
 import { useFarm } from '@/lib/farm';
 import { useT } from '@/lib/i18n';
 import { patch } from '@/lib/db';
@@ -10,9 +10,10 @@ import { daysBetween, lastDays } from '@/lib/dates';
 import { SPECIES } from '@/lib/options';
 import { useForms, useRemove } from '@/components/forms';
 import { AnimalScene } from '@/components/farm-scene';
+import { AnimalPic, portrait } from '@/components/pics';
 import { Gone, withId } from '@/components/view';
 import { Columns } from '@/components/charts';
-import { Button, ButtonLink, EarTag, Figure, List, Page, Pill, Row, Section } from '@/components/ui';
+import { Button, ButtonLink, Choice, EarTag, Figure, List, Page, Pill, Row, Section } from '@/components/ui';
 
 export default withId(function AnimalView({ id }) {
   const { d, today, money } = useFarm();
@@ -20,6 +21,7 @@ export default withId(function AnimalView({ id }) {
   const forms = useForms();
   const del = useRemove();
   const router = useRouter();
+  const [seen, setSeen] = useState<'photo' | '3d'>('photo');
   const a = d.animals.find((x) => x.id === id);
   const mine = useMemo(() => {
     const by = <X extends { animal_id: string }>(xs: X[]) => xs.filter((x) => x.animal_id === id);
@@ -43,11 +45,20 @@ export default withId(function AnimalView({ id }) {
   const young = d.animals.filter((x) => x.mother_id === id);
   const unit = s.gives === 'eggs' ? '' : ' L';
   return (
-    <Page back="/animals" stage={here && a.species !== 'other' && <AnimalScene animal={a} className="lift h-[260px] rounded-3xl sm:h-[360px]" />}
+    <Page back="/animals" stage={here && a.species !== 'other' && (
+      <div className="relative">
+        {seen === '3d' ? <AnimalScene animal={a} className="lift h-[260px] rounded-3xl sm:h-[360px]" /> : (
+          <div className="lift relative flex h-[260px] items-end justify-center overflow-hidden rounded-3xl bg-linear-to-b from-[#cfe8f2] via-[#e3f1da] via-60% to-[#86bd6b] sm:h-[360px]">
+            <span className="absolute inset-x-[28%] bottom-4 h-6 rounded-[50%] bg-[#0b3425]/45 blur-[9px]" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={portrait(a)} alt={t('A picture of this kind of animal')} className="relative mb-5 h-[80%] max-w-[86%] object-contain object-bottom" />
+          </div>)}
+        <div className="absolute top-3 right-3"><Choice label={t('Picture')} value={seen} onChange={setSeen} options={[{ id: 'photo', label: t('Photo') }, { id: '3d', label: '3D' }]} /></div>
+      </div>)}
       title={<span className="flex items-center gap-4"><EarTag animal={a} size={64} /><span className="min-w-0 break-words">{a.name}{a.count > 1 && ` × ${a.count}`}</span></span>}
       sub={[a.breed, t(s.label), a.sex && t(a.sex === 'female' ? 'Female' : 'Male'), a.place].filter(Boolean).join(' · ')}
       actions={here ? <><Button onClick={() => forms.health(id)}>{t('Record health care')}</Button><Button look="plain" onClick={() => forms.weight(id)}>{t('Weigh')}</Button><Button look="plain" onClick={() => forms.animal(a)}>{t('Edit')}</Button></>
-        : <Pill>{a.status === 'sold' ? t('Sold') : t('Died')} {a.left_on && date(a.left_on, 'long')}</Pill>}>
+        : <Pill>{a.status === 'sold' ? t('Sold') : a.status === 'given' ? t('Passed on') : t('Died')} {a.left_on && date(a.left_on, 'long')}{a.given_to && ` · ${a.given_to}`}</Pill>}>
       <div className="space-y-10">
         {here && (milkHold || meatHold) && (
           <div role="alert" className="flex gap-3 rounded-2xl bg-claysoft px-5 py-4 text-clay">
@@ -88,14 +99,15 @@ export default withId(function AnimalView({ id }) {
           )}
           {mine.weights.length > 0 && <Section title={t('Weights')}><List>{[...mine.weights].reverse().map((w) => <Row key={w.id} title={`${w.kg} kg`} end={date(w.date, 'long')} endSub={<button type="button" className="min-h-8 underline underline-offset-4" onClick={() => del('weights', w.id)}>{t('Delete')}</button>} />)}</List></Section>}
           {(mother || young.length > 0) && <Section title={t('Family')}><List>
-            {mother && <Row href={`/animals/view?id=${mother.id}`} lead={<EarTag animal={mother} />} title={mother.name} sub={t('Mother')} />}
-            {young.map((y) => <Row key={y.id} href={`/animals/view?id=${y.id}`} lead={<EarTag animal={y} />} title={y.name} sub={t('Young')} end={y.born && date(y.born, 'long')} />)}
+            {mother && <Row href={`/animals/view?id=${mother.id}`} lead={<AnimalPic animal={mother} />} title={mother.name} sub={t('Mother')} />}
+            {young.map((y) => <Row key={y.id} href={`/animals/view?id=${y.id}`} lead={<AnimalPic animal={y} />} title={y.name} sub={t('Young')} end={y.born && date(y.born, 'long')} />)}
           </List></Section>}
         </div>
         {a.notes && <p className="max-w-prose whitespace-pre-wrap text-mute">{a.notes}</p>}
-        <div className="flex flex-wrap gap-2 border-t border-line pt-6">
-          {here ? <><Button look="plain" onClick={() => forms.leave(a, 'sold')}>{t('Sold')}</Button><Button look="plain" onClick={() => forms.leave(a, 'dead')}>{t('Died')}</Button></>
-            : <Button look="plain" onClick={() => patch('animals', id, { status: 'active', left_on: undefined })}>{t('Put back on the farm')}</Button>}
+        <div className="noprint flex flex-wrap gap-2 border-t border-line pt-6">
+          <Button look="plain" onClick={() => print()}><Printer size={18} />{t('Print this record')}</Button>
+          {here ? <><Button look="plain" onClick={() => forms.leave(a, 'sold')}>{t('Sold')}</Button><Button look="plain" onClick={() => forms.leave(a, 'given')}>{t('Passed on')}</Button><Button look="plain" onClick={() => forms.leave(a, 'dead')}>{t('Died')}</Button></>
+            : <Button look="plain" onClick={() => patch('animals', id, { status: 'active', left_on: undefined, given_to: undefined })}>{t('Put back on the farm')}</Button>}
           <Button look="danger" onClick={() => del('animals', id, () => router.push('/animals'))}>{t('Delete')}</Button>
         </div>
       </div>

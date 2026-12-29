@@ -5,7 +5,7 @@ import { useT } from '@/lib/i18n';
 import { save } from '@/lib/db';
 import { addDays } from '@/lib/dates';
 import { stockLevels } from '@/lib/calc';
-import { recordBirth, remove, removeAnimals, saveBreeding, saveFieldLog, saveHealth, saveItem, saveMove } from '@/lib/actions';
+import { recordBirth, remove, removeAnimals, saveBreeding, saveFieldLog, saveHealth, saveHerdHealth, saveItem, saveMove } from '@/lib/actions';
 import { CATEGORIES, CROPS, CURRENCIES, EXPENSE, FIELDWORK, HEALTH, INCOME, ROLES, SPECIES, UNITS } from '@/lib/options';
 import type * as T from '@/lib/types';
 import { FormSheet, type FormSpec } from './form';
@@ -92,6 +92,32 @@ export function useForms() {
         submit: (v) => saveHealth({ id: h?.id, animal_id: animal_id ?? v.animal_id, ...v } as T.New<T.Health>),
         onDelete: h && (() => del('health', h.id)),
       }),
+      herdHealth: () => {
+        const kinds = Object.entries(SPECIES).filter(([k]) => active.some((a) => a.species === k));
+        const chosen = (k: string) => active.filter((a) => k === 'all' || a.species === k);
+        open({
+          title: t('Treat many animals'), initial: { who: kinds.length === 1 ? kinds[0][0] : 'all', type: 'Vaccination', date: today },
+          fields: [
+            { name: 'who', label: t('Which animals'), type: 'pick', options: [{ id: 'all', label: t('All') }, ...kinds.map(([id, s]) => ({ id, label: t(s.label) }))], required: true, hint: (v) => t('Adds this to {n} animal records', { n: chosen(v.who).length }) },
+            { name: 'type', label: t('What was done'), type: 'pick', options: opts(HEALTH.filter((h) => h !== 'Illness')), required: true },
+            { name: 'title', label: t('Illness, vaccine or reason'), required: true },
+            { name: 'date', label: t('Date'), type: 'date', required: true, maxDate: today, half: true },
+            { name: 'cost', label: t('Total cost ({cur})', { cur }), type: 'number', half: true },
+            { name: 'hold_milk_days', label: t('Keep milk or eggs back (days)'), type: 'number', whole: true, max: 365, half: true, hint: t('See the medicine label') },
+            { name: 'hold_meat_days', label: t('Do not slaughter for (days)'), type: 'number', whole: true, max: 365, half: true, hint: t('See the medicine label') },
+            { name: 'next_due', label: t('Next due'), type: 'date', hint: t('Adds a reminder to your tasks') },
+          ],
+          submit: ({ who, ...v }) => saveHerdHealth(chosen(who), v as T.New<T.Health>, who === 'all' ? t('All animals') : t(SPECIES[who as T.Species].label)),
+        });
+      },
+      goals: () => open({
+        title: t('Farm goals'), intro: t('Goals show on your charts and on Today. Leave one empty to go without it.'), initial: { ...farm },
+        fields: [
+          { name: 'milk_goal', label: t('Milk a day (litres)'), type: 'number', min: 0.1, half: true },
+          { name: 'profit_goal', label: t('Profit a month ({cur})', { cur }), type: 'number', min: 1, half: true },
+        ],
+        submit: (v) => save('farm', { ...farm, ...blank(['milk_goal', 'profit_goal']), ...v } as T.New<T.Farm>),
+      }),
       breeding: (a: T.Animal, b?: T.Breeding) => {
         const n = SPECIES[a.species].carries;
         open({
@@ -122,15 +148,17 @@ export function useForms() {
             : Array.from({ length: v.n }, (_, i) => ({ name: name(i), sex: v.sex })));
         },
       }),
-      leave: (a: T.Animal, how: 'sold' | 'dead') => open({
-        title: how === 'sold' ? t('Sell {name}', { name: a.name }) : t('Record a death'), initial: { on: today, n: a.count },
+      leave: (a: T.Animal, how: 'sold' | 'dead' | 'given') => open({
+        title: how === 'sold' ? t('Sell {name}', { name: a.name }) : how === 'given' ? t('Pass on {name}', { name: a.name }) : t('Record a death'),
+        intro: how === 'given' ? t('For an animal given to another family, for example under a pass-on promise. It is counted in your reports.') : undefined, initial: { on: today, n: a.count },
         fields: [
           { name: 'on', label: t('Date'), type: 'date', required: true, maxDate: today, half: true },
           { name: 'n', label: t('How many'), type: 'number', required: true, whole: true, min: 1, max: a.count, half: true, show: () => a.count > 1 },
           { name: 'price', label: t('Total price ({cur})', { cur }), type: 'number', show: () => how === 'sold', hint: t('Added to your income') },
           { name: 'party', label: t('Buyer'), show: () => how === 'sold' },
+          { name: 'to', label: t('Who received it'), show: () => how === 'given', hint: t('Stays on your farm record. It is never put in a shared summary.') },
         ],
-        submit: (v) => removeAnimals(a, how, v.on, v.n ?? a.count, v.price, v.party),
+        submit: (v) => removeAnimals(a, how, v.on, v.n ?? a.count, v.price, v.party ?? v.to),
       }),
       plot: (p?: T.Plot) => open({
         title: p ? t('Edit {name}', { name: p.name }) : t('Add a plot'), initial: p ? { ...p } : { use: 'crops' },

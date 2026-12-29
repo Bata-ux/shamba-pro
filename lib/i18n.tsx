@@ -15,7 +15,7 @@ type Vars = Record<string, string | number>;
 export const translate = (lang: Lang, key: string, vars?: Vars) => {
   const s = DICT[lang][key] ?? key;
   const out = vars ? s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? '')) : s;
-  return lang === 'en' && vars ? out.replace(/(?<![\d.,])1 (more )?(day|month|year|acre|plot|record)s\b/g, '1 $1$2') : out;
+  return lang === 'en' && vars ? out.replace(/(?<![\d.,])1 (more )?(day|month|year|acre|plot|record|farm|bird|district|animal)s\b/g, '1 $1$2') : out;
 };
 
 const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: 'en', setLang: () => {} });

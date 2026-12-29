@@ -17,7 +17,9 @@ import { useForms } from './forms';
 import { Account } from './account';
 import { cropTile, Ring } from './pics';
 import { Logo } from './shell';
-import { Button, Choice, Sheet } from './ui';
+import { DistrictMap } from './district-map';
+import { sampleFarms } from '@/lib/programme';
+import { Button, ButtonLink, Choice, Sheet } from './ui';
 
 /** Where each name hangs over the herd photograph, in percent. */
 const TAGS = [['Mugisha', 17, 19], ['Nakato', 62, 20], ['Kato', 3, 34]] as const;
@@ -45,6 +47,8 @@ export function Welcome() {
     };
   }, [art, today]);
   const most = Math.max(1, ...facts.bars.flatMap((b) => [b.income, b.expense]));
+
+  const spread = useMemo(() => { const m = new Map<string, number>(); for (const f of sampleFarms(today)) m.set(f.district!, (m.get(f.district!) ?? 0) + 1); return m; }, [today]);
 
   const open = () => { enter(); router.push('/'); };
   const setUp = () => forms.farm(undefined, demo ? async () => { await wipe(); } : undefined);
@@ -139,6 +143,18 @@ export function Welcome() {
           <ul className="grid content-center gap-6 text-[19px] font-semibold">
             {([[CloudOff, t('Works without internet')], [Languages, t('Speaks Luganda, Kiswahili and English')], [FileSpreadsheet, t('Your records open in Excel whenever you want them')]] as const).map(([Icon, s]) => <li key={s} className="flex items-center gap-4"><span className="grid size-13 shrink-0 place-items-center rounded-2xl bg-sun text-onsun"><Icon size={25} /></span>{s}</li>)}
           </ul>
+        </div>
+      </section>
+
+      <section className={`${wrap} grid items-center gap-10 pt-20 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:pt-28`}>
+        <div>
+          <h2 className="text-[38px] leading-[1.03] font-bold tracking-tight sm:text-[54px]">{t('Supporting many farms? See them all.')}</h2>
+          <p className="mt-5 max-w-lg text-lg text-mute">{t('For co-operatives, NGOs and banks. Farmers choose what to share. You see milk, animals, vaccination and income across every district, and which farm to visit first.')}</p>
+          <ButtonLink href="/programme" className="mt-7 !min-h-14 !px-7 text-[17px]">{t('Open a sample programme')}<ArrowRight size={20} /></ButtonLink>
+        </div>
+        <div className="lift rounded-[2rem] border border-line bg-panel p-5 sm:p-8">
+          <DistrictMap values={spread} format={(n) => t('{n} farms', { n })} onPick={() => router.push('/programme')} label={t('Where the farms are')} />
+          <p className="mt-3 text-center text-[15px] text-mute">{t('Sample programme: every farm, name and figure here is invented.')}</p>
         </div>
       </section>
 

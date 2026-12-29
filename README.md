@@ -28,6 +28,14 @@ Set `ANTHROPIC_API_KEY` and `ASSISTANT_MODEL` (see [`.env.example`](.env.example
 
 Import the repository at https://vercel.com/new and add the variables above. Any host that runs Next.js works.
 
+## Organisations
+
+`/programme` shows many farms at once: a district map, milk by month, vaccination, animals passed on and which farms to visit first. It opens on an invented sample, always labelled as one.
+
+A farmer taps **Reports → Share with a programme**, ticks what to share (money is off until ticked) and sends the file. The programme adds the file on its screen. The file holds totals only, never buyers, contacts, notes or single records (`lib/programme.ts`; `tests/insight.test.ts` checks this). Added files stay on that device: there are no organisation accounts on the server yet.
+
+The district map is drawn from Natural Earth, which is public domain.
+
 ## How it is built
 
 | Where | What |

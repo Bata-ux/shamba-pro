@@ -60,6 +60,15 @@ export const saveHealth = (h: New<Health>) =>
     return id;
   });
 
+/** One job done on many animals: a record for each, but one cost and one reminder. */
+export const saveHerdHealth = (animals: Animal[], h: Omit<New<Health>, 'animal_id' | 'item_id' | 'qty' | 'id'>, who: string) =>
+  all(async () => {
+    const { cost, next_due, ...each } = h;
+    for (const a of animals) await save('health', { ...each, animal_id: a.id });
+    if (cost) await save('money', { date: h.date, kind: 'expense', category: 'Vet', amount: cost, notes: `${h.title}: ${who}` });
+    if (next_due) await save('tasks', { title: `${h.title}: ${who}`, due: next_due, priority: 'high', repeat: 'none' });
+  });
+
 export const saveFieldLog = (f: New<FieldLog>) =>
   all(async () => {
     const id = await save('fieldlog', { ...f, id: f.id ?? newId() });
@@ -105,10 +114,15 @@ export const recordBirth = (b: Breeding, on: Day, young: { name: string; sex?: '
   });
 
 /** Sell or lose animals. Part of a flock can go while the rest stays. */
-export const removeAnimals = (a: Animal, how: 'sold' | 'dead', on: Day, count: number, price?: number, party?: string) =>
+export const removeAnimals = (a: Animal, how: 'sold' | 'dead' | 'given', on: Day, count: number, price?: number, party?: string) =>
   all(async () => {
-    if (count >= a.count) await patch('animals', a.id, { status: how, left_on: on, producing: false });
-    else await patch('animals', a.id, { count: a.count - count });
+    const gift = how === 'given' ? { given_to: party } : {};
+    if (count >= a.count) await patch('animals', a.id, { status: how, left_on: on, producing: false, ...gift });
+    else {
+      await patch('animals', a.id, { count: a.count - count });
+      // Animals passed on keep a record of their own, so the promise to pass on can be counted.
+      if (how === 'given') { const { id: _, updated_at: _u, deleted: _d, dirty: _y, ...rest } = a; await save('animals', { ...rest, count, status: 'given', left_on: on, producing: false, ...gift }); }
+    }
     if (how === 'sold' && price) {
       await save('money', {
         date: on, kind: 'income', category: 'Animal sales', amount: price, party, ref: a.id,

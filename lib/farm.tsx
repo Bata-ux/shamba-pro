@@ -15,7 +15,7 @@ const useTable = (t: TableName) =>
 export const formatMoney = (currency: string, n: number, compact = false) => {
   const whole = ['UGX', 'TZS', 'RWF'].includes(currency);
   const abs = Math.abs(n);
-  const s = compact && abs >= 1e6 ? `${(abs / 1e6).toLocaleString('en-GB', { maximumFractionDigits: abs >= 1e8 ? 0 : 2 })}M`
+  const s = compact && abs >= 1e6 ? `${(abs / 1e6).toLocaleString('en-GB', { maximumFractionDigits: abs >= 1e8 ? 0 : abs >= 1e7 ? 1 : 2 })}M`
     : compact && abs >= 1e5 ? `${Math.round(abs / 1e3)}K`
     : abs.toLocaleString('en-GB', { maximumFractionDigits: whole ? 0 : 2 });
   return `${n < 0 ? '−' : ''}${currency} ${s}`;

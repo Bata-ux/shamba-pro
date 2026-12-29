@@ -63,4 +63,15 @@ dialog.sheet::backdrop { background: rgb(4 20 13 / 0.5); backdrop-filter: blur(6
 @media print {
   .noprint { display: none !important; }
   main { padding: 0 !important; margin: 0 !important; }
+  .lg\:pl-64 { padding-left: 0 !important; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .lift, li, tr { break-inside: avoid; }
+  .lift { box-shadow: none; }
+  .printflow { break-inside: auto !important; overflow: visible !important; max-height: none !important; }
+  .printflow table { min-width: 0 !important; font-size: 12px; }
+  .printmap { max-width: 330px !important; }
+  .printside { grid-template-columns: 1fr 1fr !important; break-inside: avoid; }
+  body { background: #fff; }
+  thead { display: table-row-group; }
+  h2, section > div:first-child { break-after: avoid; }
 }

@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import type { Shared } from './programme';
 import type { Base, New, TableName, Tables } from './types';
 
 export const TABLES: TableName[] = [
@@ -10,6 +11,8 @@ type KV = { k: string; v: unknown };
 
 class ShambaDB extends Dexie {
   kv!: Table<KV, string>;
+  /** Summaries other farms gave to a programme run from this device. Never part of this farm's records, backup or sync. */
+  shared!: Table<Shared, string>;
   constructor() {
     super('shamba-pro');
     this.version(1).stores({
@@ -17,6 +20,7 @@ class ShambaDB extends Dexie {
       moves: 'id, dirty, ref', money: 'id, dirty, ref', tasks: 'id, dirty, ref',
       kv: 'k',
     });
+    this.version(2).stores({ shared: 'id' });
   }
   of<K extends TableName>(name: K) {
     return this.table(name) as Table<Tables[K], string>;
@@ -55,8 +59,9 @@ export async function setDeleted(name: TableName, id: string, deleted: 0 | 1) {
   changed();
 }
 
-export async function wipe() {
+/** Clears this farm. Farms gathered for a programme stay unless everything is to go. */
+export async function wipe(everything = false) {
   await db.transaction('rw', db.tables, async () => {
-    for (const t of db.tables) await t.clear();
+    for (const t of db.tables) if (everything || t.name !== 'shared') await t.clear();
   });
 }

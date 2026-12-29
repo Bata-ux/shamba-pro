@@ -15,7 +15,7 @@ const bar = (x: number, y: number, w: number, h: number) => {
 
 export type Series = { name: string; values: number[] };
 /** Columns for one or two series, with a tooltip, arrow keys and a table of the same numbers. */
-export function Columns({ labels, series, format, title, height = 200 }: { labels: string[]; series: Series[]; format: (n: number) => string; title: string; height?: number }) {
+export function Columns({ labels, series, format, title, height = 200, goal }: { labels: string[]; series: Series[]; format: (n: number) => string; title: string; height?: number; goal?: { value: number; label: string } }) {
   const { t } = useT();
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(0);
@@ -25,7 +25,7 @@ export function Columns({ labels, series, format, title, height = 200 }: { label
     ro.observe(box.current!);
     return () => ro.disconnect();
   }, []);
-  const max = nice(Math.max(...series.flatMap((s) => s.values), 0));
+  const max = nice(Math.max(...series.flatMap((s) => s.values), (goal?.value ?? 0) * 1.08));
   const left = 46, top = 10, bottom = 26;
   const H = height - top - bottom;
   const band = Math.max(0, (w - left) / labels.length);
@@ -41,7 +41,7 @@ export function Columns({ labels, series, format, title, height = 200 }: { label
         </ul>
       )}
       <div ref={box} className="relative" style={{ height }}>
-        <svg width={w} height={height} role="img" aria-label={title} tabIndex={0} className="block rounded-lg"
+        <svg width={w} height={height} viewBox={`0 0 ${w || 1} ${height}`} role="img" aria-label={title} tabIndex={0} className="block max-w-full rounded-lg"
           onPointerMove={(e) => { const i = Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left - left) / band); setAt(i >= 0 && i < labels.length ? i : null); }}
           onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)}
           onKeyDown={(e) => {
@@ -58,6 +58,8 @@ export function Columns({ labels, series, format, title, height = 200 }: { label
               {(labels.length - 1 - i) % every === 0 && <text x={left + (i + 0.5) * band} y={height - 6} textAnchor={i === labels.length - 1 && band < 40 ? 'end' : 'middle'} dx={i === labels.length - 1 && band < 40 ? band / 2 : 0} fontSize="13" fill="var(--mute)">{l}</text>}
             </g>
           ))}
+          {goal && w > 0 && <g><line x1={left} x2={w} y1={y(goal.value)} y2={y(goal.value)} stroke="var(--ink)" strokeWidth="1.5" strokeDasharray="5 4" />
+            <text x={left + 4} y={y(goal.value) + (goal.value / max > 0.9 ? 16 : -6)} fontSize="13" fontWeight="600" fill="var(--ink)" stroke="var(--panel)" strokeWidth="4" paintOrder="stroke">{goal.label}</text></g>}
         </svg>
         {at !== null && (
           <div className="pointer-events-none absolute top-0 z-10 rounded-xl bg-deep px-3 py-2 text-[14px] whitespace-nowrap text-ondeep ring-1 ring-white/15"

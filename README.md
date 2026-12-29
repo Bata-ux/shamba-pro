@@ -28,6 +28,12 @@ Set `ANTHROPIC_API_KEY` and `ASSISTANT_MODEL` (see [`.env.example`](.env.example
 
 Import the repository at https://vercel.com/new and add the variables above. Any host that runs Next.js works.
 
+## Several farms
+
+One device can hold any number of farms. Tap the farm's name to change farm; **All my farms** (`/farms`) sets them side by side. Animals and stock can be moved from one to another, with health records and medicine warnings going along (`lib/farms.ts`).
+
+Each farm has an IndexedDB database of its own, so no record, backup or sync can cross over. Changing farm loads the page again: `db` in `lib/db.ts` is fixed for as long as a page is open, so a save under way cannot land on the wrong farm. The first farm keeps the original database, so nothing had to be converted.
+
 ## Organisations
 
 `/programme` shows many farms at once: a district map, milk by month, vaccination, animals passed on and which farms to visit first. It opens on an invented sample, always labelled as one.

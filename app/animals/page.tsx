@@ -29,7 +29,7 @@ export default function Animals() {
   const kinds = Object.entries(SPECIES).filter(([k]) => active.some((a) => a.species === k));
   const shown = kinds.filter(([k]) => k !== 'other').slice(0, 6).map(([k, s]) => { const of = active.filter((a) => a.species === k); return { animal: of[0], label: t(s.label), count: sum(of.map((a) => a.count)) }; });
   const hasGone = active.length < d.animals.length, cover = h.total ? h.covered / h.total : 0;
-  const left = { sold: t('Sold'), dead: t('Died'), given: t('Passed on'), active: '' };
+  const left = { sold: t('Sold'), dead: t('Died'), given: t('Passed on'), moved: t('Moved'), active: '' };
   return (
     <Page title={t('Animals')} sub={t('{n} on the farm', { n: h.total })} actions={<><Button onClick={() => forms.animal()}>{t('Add an animal')}</Button>{active.length > 1 && <Button look="plain" onClick={forms.herdHealth}><Syringe size={18} />{t('Treat many animals')}</Button>}</>}>
       {!d.animals.length ? (

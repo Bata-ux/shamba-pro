@@ -5,7 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowUpDown, Download, FileUp, MapPinned, Printer, Search, TriangleAlert } from 'lucide-react';
 import { sum } from '@/lib/calc';
 import { parseDay } from '@/lib/dates';
-import { db } from '@/lib/db';
+import { home } from '@/lib/db';
 import { DISTRICTS } from '@/lib/districts';
 import { formatMoney, useFarm } from '@/lib/farm';
 import { download, toCSV } from '@/lib/files';
@@ -28,7 +28,7 @@ export default function Programme() {
   const { t, date, month, lang } = useT();
   const toast = useToast();
   const file = useRef<HTMLInputElement>(null);
-  const real = useLiveQuery(() => db.shared.toArray(), []);
+  const real = useLiveQuery(() => home.shared.toArray(), []);
   const [view, setView] = useState<'real' | 'sample' | null>(null);
   const [place, setPlace] = useState<string>();
   const [who, setWho] = useState<'all' | 'woman' | 'youth' | 'visit'>('all');
@@ -69,8 +69,8 @@ export default function Programme() {
     for (const f of files) {
       try {
         if (f.size > 1e6) throw new Error('too big');
-        const s = readShared(await f.text()), old = await db.shared.get(s.id);
-        if (!old || old.made_on <= s.made_on) await db.shared.put(s);
+        const s = readShared(await f.text()), old = await home.shared.get(s.id);
+        if (!old || old.made_on <= s.made_on) await home.shared.put(s);
         good++;
       } catch (e) { console.warn('Skipped a file', e); }
     }
@@ -165,7 +165,7 @@ function FarmSheet({ x, sample, flags, onClose }: { x: Look; sample: boolean; fl
   const toast = useToast();
   const s = x.s, no = <p className="rounded-2xl bg-soft px-4 py-3 text-mute">{t('Not shared')}</p>;
   return (
-    <Sheet title={s.farm} onClose={onClose} footer={!sample && <Button look="danger" className="w-full" onClick={async () => { await db.shared.delete(s.id); onClose(); toast(t('Deleted'), () => { db.shared.put(s); }); }}>{t('Take this farm out')}</Button>}>
+    <Sheet title={s.farm} onClose={onClose} footer={!sample && <Button look="danger" className="w-full" onClick={async () => { await home.shared.delete(s.id); onClose(); toast(t('Deleted'), () => { home.shared.put(s); }); }}>{t('Take this farm out')}</Button>}>
       <p className="text-mute">{[s.district, s.group, s.lead && (s.lead === 'woman' ? t('Run by a woman') : t('Run by a man')), s.youth && t('35 or younger'), s.household && t('{n} people at home', { n: s.household }), t('{n} acres', { n: s.acres })].filter(Boolean).join(' · ')}</p>
       {sample && <p className="mt-2"><Pill tone="warn">{t('Invented farm')}</Pill></p>}
       {x.flags.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{flags}</div>}

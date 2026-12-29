@@ -6,7 +6,7 @@ import { demoRows, loadDemo } from '@/lib/demo';
 import { cloudReady } from '@/lib/cloud';
 import { growth, heldUntil, moneyByMonth, moneyIn, producePerDay, sum } from '@/lib/calc';
 import { addDays, daysBetween, lastDays } from '@/lib/dates';
-import { wipe } from '@/lib/db';
+import { clearDemo } from '@/lib/farms';
 import { formatMoney, useFarm } from '@/lib/farm';
 import { enter } from '@/lib/front';
 import { LANGS, useT } from '@/lib/i18n';
@@ -16,7 +16,7 @@ import { FarmScene } from './farm-scene';
 import { useForms } from './forms';
 import { Account } from './account';
 import { cropTile, Ring } from './pics';
-import { Logo } from './shell';
+import { Logo, LookButton } from './shell';
 import { DistrictMap } from './district-map';
 import { sampleFarms } from '@/lib/programme';
 import { Button, ButtonLink, Choice, Sheet } from './ui';
@@ -51,7 +51,7 @@ export function Welcome() {
   const spread = useMemo(() => { const m = new Map<string, number>(); for (const f of sampleFarms(today)) m.set(f.district!, (m.get(f.district!) ?? 0) + 1); return m; }, [today]);
 
   const open = () => { enter(); router.push('/'); };
-  const setUp = () => forms.farm(undefined, demo ? async () => { await wipe(); } : undefined);
+  const setUp = () => forms.farm(undefined, demo ? clearDemo : undefined);
   const ways = (
     <div className="flex flex-wrap gap-3">
       {farm && !demo ? <Button look="sun" className="!min-h-14 !px-7 text-[17px]" onClick={open}>{t('Open {farm}', { farm: farm.name })}<ArrowRight size={20} /></Button> : <>
@@ -74,6 +74,7 @@ export function Welcome() {
           <span className="flex items-center gap-3"><Logo size={42} /><span className="font-display text-2xl font-bold">Shamba Pro</span></span>
           <span className="flex flex-wrap items-center gap-2">
             <span className="text-ink"><Choice label={t('Language')} value={lang} onChange={setLang} options={LANGS} /></span>
+            <LookButton short className="glass size-12 justify-center rounded-full text-white hover:bg-black/60" />
             {cloudReady && !farm && <button type="button" onClick={() => setAccount(true)} className="glass min-h-11 rounded-full px-5 font-semibold">{t('Sign in')}</button>}
           </span>
         </div>

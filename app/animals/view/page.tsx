@@ -1,10 +1,11 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CircleAlert, Printer } from 'lucide-react';
+import { ArrowRightLeft, CircleAlert, Printer } from 'lucide-react';
 import { useFarm } from '@/lib/farm';
 import { useT } from '@/lib/i18n';
 import { patch } from '@/lib/db';
+import { whereNow } from '@/lib/farms';
 import { ageParts, heldUntil, round, sum, totalOf } from '@/lib/calc';
 import { daysBetween, lastDays } from '@/lib/dates';
 import { SPECIES } from '@/lib/options';
@@ -13,7 +14,7 @@ import { AnimalScene } from '@/components/farm-scene';
 import { AnimalPic, portrait } from '@/components/pics';
 import { Gone, withId } from '@/components/view';
 import { Columns } from '@/components/charts';
-import { Button, ButtonLink, Choice, EarTag, Figure, List, Page, Pill, Row, Section } from '@/components/ui';
+import { Button, ButtonLink, Choice, EarTag, Figure, List, Page, Pill, Row, Section, useToast } from '@/components/ui';
 
 export default withId(function AnimalView({ id }) {
   const { d, today, money } = useFarm();
@@ -21,6 +22,7 @@ export default withId(function AnimalView({ id }) {
   const forms = useForms();
   const del = useRemove();
   const router = useRouter();
+  const toast = useToast();
   const [seen, setSeen] = useState<'photo' | '3d'>('photo');
   const a = d.animals.find((x) => x.id === id);
   const mine = useMemo(() => {
@@ -28,6 +30,11 @@ export default withId(function AnimalView({ id }) {
     return { health: by(d.health).sort((x, y) => y.date.localeCompare(x.date)), weights: by(d.weights).sort((x, y) => x.date.localeCompare(y.date)), produce: by(d.produce), breeding: by(d.breeding).sort((x, y) => y.served_on.localeCompare(x.served_on)) };
   }, [d, id]);
   if (!a) return <Gone back="/animals" />;
+  const putBack = async () => {
+    const on = a.status === 'moved' ? await whereNow(id) : null;
+    if (on) return toast(t('{name} is on {farm} now. Open that farm to move it back.', { name: a.name, farm: on.farm.name }));
+    await patch('animals', id, { status: 'active', left_on: undefined, given_to: undefined, moved_to: undefined });
+  };
   const s = SPECIES[a.species];
   const here = a.status === 'active';
   const age = a.born && ageParts(a.born, today);
@@ -58,7 +65,7 @@ export default withId(function AnimalView({ id }) {
       title={<span className="flex items-center gap-4"><EarTag animal={a} size={64} /><span className="min-w-0 break-words">{a.name}{a.count > 1 && ` × ${a.count}`}</span></span>}
       sub={[a.breed, t(s.label), a.sex && t(a.sex === 'female' ? 'Female' : 'Male'), a.place].filter(Boolean).join(' · ')}
       actions={here ? <><Button onClick={() => forms.health(id)}>{t('Record health care')}</Button><Button look="plain" onClick={() => forms.weight(id)}>{t('Weigh')}</Button><Button look="plain" onClick={() => forms.animal(a)}>{t('Edit')}</Button></>
-        : <Pill>{a.status === 'sold' ? t('Sold') : a.status === 'given' ? t('Passed on') : t('Died')} {a.left_on && date(a.left_on, 'long')}{a.given_to && ` · ${a.given_to}`}</Pill>}>
+        : <Pill>{a.status === 'sold' ? t('Sold') : a.status === 'given' ? t('Passed on') : a.status === 'moved' ? t('Moved') : t('Died')} {a.left_on && date(a.left_on, 'long')}{(a.given_to || a.moved_to) && ` · ${a.given_to ?? a.moved_to}`}</Pill>}>
       <div className="space-y-10">
         {here && (milkHold || meatHold) && (
           <div role="alert" className="flex gap-3 rounded-2xl bg-claysoft px-5 py-4 text-clay">
@@ -103,11 +110,12 @@ export default withId(function AnimalView({ id }) {
             {young.map((y) => <Row key={y.id} href={`/animals/view?id=${y.id}`} lead={<AnimalPic animal={y} />} title={y.name} sub={t('Young')} end={y.born && date(y.born, 'long')} />)}
           </List></Section>}
         </div>
+        {a.moved_from && here && <p className="text-mute">{t('Came from {farm}.', { farm: a.moved_from })}</p>}
         {a.notes && <p className="max-w-prose whitespace-pre-wrap text-mute">{a.notes}</p>}
         <div className="noprint flex flex-wrap gap-2 border-t border-line pt-6">
           <Button look="plain" onClick={() => print()}><Printer size={18} />{t('Print this record')}</Button>
-          {here ? <><Button look="plain" onClick={() => forms.leave(a, 'sold')}>{t('Sold')}</Button><Button look="plain" onClick={() => forms.leave(a, 'given')}>{t('Passed on')}</Button><Button look="plain" onClick={() => forms.leave(a, 'dead')}>{t('Died')}</Button></>
-            : <Button look="plain" onClick={() => patch('animals', id, { status: 'active', left_on: undefined, given_to: undefined })}>{t('Put back on the farm')}</Button>}
+          {here ? <><Button look="plain" onClick={() => forms.leave(a, 'sold')}>{t('Sold')}</Button><Button look="plain" onClick={() => forms.leave(a, 'given')}>{t('Passed on')}</Button><Button look="plain" onClick={() => forms.leave(a, 'dead')}>{t('Died')}</Button>{forms.others.length > 0 && <Button look="plain" onClick={() => forms.moveAnimal(a)}><ArrowRightLeft size={18} />{t('Move to another farm')}</Button>}</>
+            : <Button look="plain" onClick={putBack}>{t('Put back on the farm')}</Button>}
           <Button look="danger" onClick={() => del('animals', id, () => router.push('/animals'))}>{t('Delete')}</Button>
         </div>
       </div>

@@ -1,5 +1,6 @@
-import { db, TABLES, setKV, wipe } from './db';
+import { db, MORE, newId, setKV, store, TABLES, wipe, type ShambaDB } from './db';
 import { addDays, today as now } from './dates';
+import { clearDemo, farmsChanged } from './farms';
 import type { Data, Farm, TableName } from './types';
 
 /** An invented farm for trying the app. It never syncs, and is cleared when a real farm is set up. */
@@ -127,11 +128,81 @@ export function demoRows(today = now()): { farm: Farm[] } & Data {
   return { farm, animals, produce, weights, health, breeding, plots, crops, fieldlog, items, moves, money, tasks, contacts };
 }
 
-export async function loadDemo() {
-  await wipe();
-  const rows = demoRows() as unknown as Record<TableName, object[]>;
-  await db.transaction('rw', db.tables, async () => {
-    for (const t of TABLES) await db.table(t).bulkPut(rows[t]);
-    await setKV('demo', true);
+type Small = {
+  name: string; seed: number; goals?: Partial<Farm>; animals: Partial<Data['animals'][number]>[]; litres?: number; eggs?: number;
+  stock: [name: string, category: string, unit: string, bought: number, usedADay: number, warn: number, cost: number][];
+  sales: [category: string, everyWeeks: number, about: number][]; labour: number;
+  plots: [name: string, acres: number, use: 'crops' | 'grazing', crop?: string, planted?: number, harvest?: number][]; task: string;
+};
+/** The owner's other invented farms, so that several can be seen side by side. */
+const OTHERS: Small[] = [
+  { name: 'Valley View Farm', seed: 21, goals: { milk_goal: 30 }, litres: 6.5, labour: 450000, task: 'Move the goats to the lower field',
+    animals: [
+      { name: 'Akello', tag: '101', species: 'cattle', breed: 'Friesian cross', sex: 'female', producing: true, born: '-1500' },
+      { name: 'Namata', tag: '102', species: 'cattle', breed: 'Jersey', sex: 'female', producing: true, born: '-1350' },
+      { name: 'Ssanyu', tag: '103', species: 'cattle', breed: 'Ankole', sex: 'female', born: '-900' },
+      { name: 'Boer does', tag: 'B1', species: 'goat', breed: 'Boer', sex: 'female', count: 14, born: '-700' },
+      { name: 'Sheep', tag: 'S1', species: 'sheep', sex: 'female', count: 9, born: '-600' },
+    ],
+    stock: [['Dairy meal', 'Feed', 'kg', 200, 6.5, 60, 300000], ['Acaricide', 'Medicine', 'litre', 2, 0, 1, 70000]],
+    sales: [['Milk sales', 1, 165], ['Crop sales', 6, 480], ['Animal sales', 9, 350]],
+    plots: [['Lower field', 4, 'grazing'], ['Banana slope', 2, 'crops', 'Matooke', 240, 125], ['Terrace', 1.25, 'crops', 'Coffee', 1100, 110]] },
+  { name: 'Lakeside Poultry', seed: 34, eggs: 265, labour: 700000, task: 'Clean the drinkers in house 2',
+    animals: [
+      { name: 'Layers, house 1', tag: 'H1', species: 'chicken', breed: 'Kuroiler', sex: 'female', count: 180, producing: true, born: '-280' },
+      { name: 'Layers, house 2', tag: 'H2', species: 'chicken', breed: 'Kuroiler', sex: 'female', count: 160, producing: true, born: '-220' },
+      { name: 'Turkeys', tag: 'T1', species: 'turkey', count: 22, born: '-160' },
+    ],
+    stock: [['Layers mash', 'Feed', 'kg', 1080, 34, 250, 1944000], ['Newcastle vaccine', 'Medicine', 'dose', 400, 0, 100, 60000]],
+    sales: [['Egg sales', 1, 1010], ['Animal sales', 5, 300]],
+    plots: [['Maize for feed', 1.5, 'crops', 'Maize', 60, 60], ['Greens', 0.25, 'crops', 'Cabbage', 50, 30]] },
+];
+export function otherRows(s: Small, today = now()): { farm: Farm[] } & Data {
+  let seed = s.seed, n = 0;
+  const near = (x: number, by: number) => x * (1 + (((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5) * 2 * by);
+  const ago = (x: number) => addDays(today, -x);
+  const base = { updated_at: 1, deleted: 0 as const, dirty: 0 as const };
+  const row = <T extends object>(x: T) => ({ id: `demo-${s.seed}-${++n}`, ...base, ...x });
+  const animals = s.animals.map((a) => row({ count: 1, status: 'active', ...a, born: addDays(today, Number(a.born)) })) as Data['animals'];
+  const produce: Data['produce'] = [], moves: Data['moves'] = [], money: Data['money'] = [];
+  const giving = animals.filter((a) => a.producing);
+  for (let i = 60; i >= 0; i--) for (const a of giving) {
+    const am = a.species === 'cattle' ? Math.round(near(s.litres!, 0.12) * 10) / 10 : Math.round(near(s.eggs! / giving.length, 0.06));
+    produce.push({ id: `${a.id}_${ago(i)}`, ...base, animal_id: a.id, date: ago(i), am, pm: a.species === 'cattle' && i ? Math.round(am * 7) / 10 : undefined });
+  }
+  const items = s.stock.map(([name, category, unit, , , reorder_at]) => row({ name, category, unit, reorder_at })) as Data['items'];
+  s.stock.forEach(([name, category, , qty, used, , cost], i) => {
+    for (const d of category === 'Feed' ? [168, 138, 108, 78, 48, 18] : [80]) {
+      const m = row({ item_id: items[i].id, date: ago(d), qty: d > 48 && used ? 0 : qty, reason: 'bought' as const, cost });
+      if (m.qty) moves.push(m);
+      money.push({ ...row({}), id: `${m.id}:money`, ref: m.id, date: ago(d), kind: 'expense', category, amount: cost, notes: name });
+    }
+    if (used) for (let d = 47; d >= 0; d--) moves.push(row({ item_id: items[i].id, date: ago(d), qty: -used, reason: 'used' as const }));
   });
+  for (let w = 25; w >= 0; w--) {
+    for (const [category, every, about] of s.sales) if (w % every === 0) money.push(row({ date: ago(w * 7 + 1), kind: 'income' as const, category, amount: Math.round(near(about, 0.1)) * 1000 }));
+    if (w % 4 === 0) money.push(row({ date: ago(w * 7 + 1), kind: 'expense' as const, category: 'Labour', amount: s.labour }));
+  }
+  const health = animals.slice(0, -1).map((a) => row({ animal_id: a.id, date: ago(130), type: 'Vaccination', title: SHOT[a.species] ?? 'PPR' })) as Data['health'];
+  const plots = s.plots.map(([name, acres, use]) => row({ name, acres, use }));
+  const crops = s.plots.flatMap(([, , , crop, planted, harvest], i) => (crop ? [row({ plot_id: plots[i].id, crop, planted_on: ago(planted!), harvest_on: addDays(today, harvest!), status: 'growing' as const })] : []));
+  const tasks = [row({ title: s.task, due: today, priority: 'normal' as const, repeat: 'none' as const })];
+  return { farm: [{ id: 'farm', ...base, name: s.name, owner: '', place: 'Sample farm', currency: 'UGX', ...s.goals }], animals, produce, weights: [], health, breeding: [], plots, crops, fieldlog: [], items, moves, money, tasks, contacts: [] };
 }
+const SHOT: Record<string, string> = { cattle: 'Foot and mouth', chicken: 'Newcastle' };
+
+/** Opens the sample on a device that has no farm yet. */
+export async function loadDemo() {
+  const put = async (at: ShambaDB, data: object) => {
+    await wipe(false, at);
+    await at.transaction('rw', at.tables, async () => {
+      for (const t of TABLES) await at.table(t).bulkPut((data as Record<TableName, object[]>)[t]);
+      await setKV('demo', true, at);
+    });
+  };
+  await clearDemo();
+  for (const s of OTHERS) await put(store(MORE + newId()), otherRows(s));
+  await put(db, demoRows());
+  farmsChanged();
+}
+export const sampleOthers = OTHERS;

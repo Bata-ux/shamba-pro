@@ -50,7 +50,7 @@ export default function Reports() {
   const files: [string, () => void][] = [
     [t('Money'), () => csv('money', [['Date', 'In or out', 'Category', 'Amount', 'Currency', 'Who', 'Notes'], ...r.m.rows.sort((a, b) => a.date.localeCompare(b.date)).map((m) => [m.date, m.kind, m.category, m.amount, farm!.currency, m.party, m.notes])])],
     [t('Milk and eggs'), () => csv('milk-and-eggs', [['Date', 'Animal', 'Morning', 'Evening'], ...d.produce.filter((x) => x.date >= from && x.date <= today).sort((a, b) => a.date.localeCompare(b.date)).map((x) => [x.date, name(x.animal_id), x.am, x.pm])])],
-    [t('Animals'), () => csv('animals', [['Name', 'Tag', 'Kind', 'Breed', 'Sex', 'Born', 'Number', 'Place', 'Status', 'Left on', 'Given to'], ...d.animals.map((a) => [a.name, a.tag, a.species, a.breed, a.sex, a.born, a.count, a.place, a.status, a.left_on, a.given_to])])],
+    [t('Animals'), () => csv('animals', [['Name', 'Tag', 'Kind', 'Breed', 'Sex', 'Born', 'Number', 'Place', 'Status', 'Left on', 'Given to'], ...d.animals.map((a) => [a.name, a.tag, a.species, a.breed, a.sex, a.born, a.count, a.place, a.status, a.left_on, a.given_to ?? a.moved_to])])],
     [t('Stock'), () => { const l = stockLevels(d.moves); csv('stock', [['Item', 'Category', 'In stock', 'Unit', 'Expires'], ...d.items.map((i) => [i.name, i.category, l.get(i.id) ?? 0, i.unit, i.expires_on])]); }],
     [t('Health'), () => csv('health', [['Date', 'Animal', 'Type', 'For', 'Cost', 'Notes'], ...d.health.filter((x) => x.date >= from).sort((a, b) => a.date.localeCompare(b.date)).map((x) => [x.date, name(x.animal_id), x.type, x.title, x.cost, x.notes])])],
   ];

@@ -7,7 +7,7 @@ import { useForms, useRemove } from '@/components/forms';
 import { Gone, withId } from '@/components/view';
 import { Button, Figure, List, Page, Row, Section } from '@/components/ui';
 
-const WHY = { opening: 'Starting amount', bought: 'Bought', used: 'Used', sold: 'Sold', lost: 'Lost or spoiled', counted: 'Count corrected', harvested: 'Harvested' };
+const WHY = { opening: 'Starting amount', bought: 'Bought', used: 'Used', sold: 'Sold', lost: 'Lost or spoiled', counted: 'Count corrected', harvested: 'Harvested', moved: 'Moved between farms' };
 
 export default withId(function ItemView({ id }) {
   const { d, today, money } = useFarm();
@@ -34,13 +34,13 @@ export default withId(function ItemView({ id }) {
           {i.expires_on && <Figure label={t('Expiry date')} value={date(i.expires_on, 'long')} tone={i.expires_on < today ? 'bad' : undefined} />}
         </dl>
         <Section title={t('History')}>
-          {moves.length ? <List>{moves.slice(0, 200).map((m) => <Row key={m.id} title={t(WHY[m.reason])} sub={[date(m.date, 'long'), m.notes, m.cost && money(m.cost)].filter(Boolean).join(' · ')}
-            end={`${m.qty > 0 ? '+' : '−'}${Math.abs(round(m.qty, 3)).toLocaleString('en-GB')}`} endSub={!m.ref && <button type="button" className="min-h-8 underline underline-offset-4" onClick={() => del('moves', m.id)}>{t('Delete')}</button>} />)}</List>
+          {moves.length ? <List>{moves.slice(0, 200).map((m) => <Row key={m.id} title={t(WHY[m.reason])} sub={[date(m.date, 'long'), m.farm && (m.qty > 0 ? t('From {farm}', { farm: m.farm }) : t('To {farm}', { farm: m.farm })), m.notes, m.cost && m.reason !== 'moved' && money(m.cost)].filter(Boolean).join(' · ')}
+            end={`${m.qty > 0 ? '+' : '−'}${Math.abs(round(m.qty, 3)).toLocaleString('en-GB')}`} endSub={!m.ref && m.reason !== 'moved' && <button type="button" className="min-h-8 underline underline-offset-4" onClick={() => del('moves', m.id)}>{t('Delete')}</button>} />)}</List>
             : <p className="rounded-2xl bg-soft px-5 py-6 text-mute">{t('Nothing has gone in or out yet.')}</p>}
         </Section>
         {i.notes && <p className="max-w-prose whitespace-pre-wrap text-mute">{i.notes}</p>}
         <div className="flex flex-wrap gap-2 border-t border-line pt-6">
-          <Button look="plain" onClick={() => forms.item(i)}>{t('Edit')}</Button><Button look="plain" onClick={() => forms.move(i, 'lost')} disabled={n <= 0}>{t('Record loss')}</Button>
+          <Button look="plain" onClick={() => forms.item(i)}>{t('Edit')}</Button><Button look="plain" onClick={() => forms.move(i, 'lost')} disabled={n <= 0}>{t('Record loss')}</Button>{forms.others.length > 0 && <Button look="plain" onClick={() => forms.moveStock(i)} disabled={n <= 0}>{t('Move to another farm')}</Button>}
           <Button look="danger" onClick={() => del('items', id, () => router.push('/stock'))}>{t('Delete')}</Button>
         </div>
       </div>

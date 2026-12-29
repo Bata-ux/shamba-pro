@@ -1,6 +1,6 @@
 // Keeps the app itself on the phone. Farm records live in IndexedDB and are not touched here.
-const CACHE = 'shamba-v5';
-const PAGES = ['/', '/welcome', '/animals', '/animals/view', '/produce', '/crops', '/crops/view', '/stock', '/stock/view', '/money', '/tasks', '/reports', '/programme', '/assistant', '/contacts', '/settings'];
+const CACHE = 'shamba-v6';
+const PAGES = ['/', '/welcome', '/farms', '/animals', '/animals/view', '/produce', '/crops', '/crops/view', '/stock', '/stock/view', '/money', '/tasks', '/reports', '/programme', '/assistant', '/contacts', '/settings'];
 
 async function keepPages() {
   const cache = await caches.open(CACHE);

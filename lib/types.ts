@@ -7,9 +7,11 @@ export type Farm = Base & { name: string; owner?: string; place?: string; curren
 export type Animal = Base & {
   name: string; tag?: string; species: Species; breed?: string; sex?: 'female' | 'male';
   born?: Day; count: number; place?: string; producing?: boolean; mother_id?: string;
-  status: 'active' | 'sold' | 'dead' | 'given'; left_on?: Day;
+  status: 'active' | 'sold' | 'dead' | 'given' | 'moved'; left_on?: Day;
   /** Who it was passed on to. */
-  given_to?: string; notes?: string;
+  given_to?: string;
+  /** The owner's other farm it went to, or came from. */
+  moved_to?: string; moved_from?: string; notes?: string;
 };
 /** One animal's milk (litres) or eggs (count) for one day. The id is `${animal_id}_${date}`. */
 export type Produce = Base & { animal_id: string; date: Day; am?: number; pm?: number };
@@ -37,7 +39,10 @@ export type Item = Base & {
 /** Stock is never overwritten, only added to: the level is the sum of its movements. */
 export type Move = Base & {
   item_id: string; date: Day; qty: number;
-  reason: 'opening' | 'bought' | 'used' | 'sold' | 'lost' | 'counted' | 'harvested';
+  reason: 'opening' | 'bought' | 'used' | 'sold' | 'lost' | 'counted' | 'harvested' | 'moved';
+  /** For stock moved between the owner's farms: the other farm. */
+  farm?: string;
+  /** Money paid or received. For stock moved in, what it had cost: no money changed hands. */
   cost?: number; notes?: string; ref?: string;
 };
 export type Money = Base & {

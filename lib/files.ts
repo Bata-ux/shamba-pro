@@ -1,4 +1,5 @@
-import { db, TABLES, wipe, setKV } from './db';
+import { db, getKV, MORE, newId, setKV, store, TABLES, wipe } from './db';
+import type { Base } from './types';
 import { today } from './dates';
 
 /** Cells that start with = + - @ would run as formulas in a spreadsheet, so text ones are quoted. */
@@ -27,25 +28,30 @@ export async function makeBackup(): Promise<string> {
   return JSON.stringify({ app: 'shamba-pro', version: 1, made_on: today(), data });
 }
 
-/** Replaces what is on this device. Checks the whole file before touching anything. */
-export async function restoreBackup(text: string) {
+/** Checks the whole file before anything is touched, and gives the farm's name. */
+export function readBackup(text: string): { farm: string; data: Record<string, (Base & Record<string, unknown>)[]> } {
   const file = JSON.parse(text);
   if (file?.app !== 'shamba-pro' || file.version !== 1 || typeof file.data !== 'object') throw new Error('not a backup');
   for (const t of TABLES) {
     const rows = file.data[t] ?? [];
     if (!Array.isArray(rows) || rows.some((r) => typeof r?.id !== 'string' || typeof r.updated_at !== 'number')) throw new Error('not a backup');
   }
-  if (!file.data.farm?.length) throw new Error('not a backup');
-  const farmId = (await db.kv.get('farmId'))?.v;
+  const farm = file.data.farm?.find((f: Base) => !f.deleted);
+  if (!farm) throw new Error('not a backup');
+  return { farm: String(farm.name), data: file.data };
+}
+
+/** Replaces the farm on screen, or with asAnother adds the backup beside it. Gives the store it went into. */
+export async function restoreBackup(text: string, asAnother = false): Promise<string> {
+  const { data } = readBackup(text);
+  const at = asAnother ? store(MORE + newId()) : db;
+  const farmId = await getKV('farmId', at);
   const now = Date.now();
-  await db.transaction('rw', db.tables, async () => {
-    // On a shared farm the backup is laid over the online records; anything newer that it lacks stays.
-    if (!farmId) await wipe();
-    for (const t of TABLES) {
-      for (const r of file.data[t] ?? []) {
-        await db.table(t).put({ ...r, dirty: 1, updated_at: farmId ? now : r.updated_at });
-      }
-    }
-    await setKV('demo', false);
+  // On a shared farm the backup is laid over the online records; anything newer that it lacks stays.
+  if (!farmId) await wipe(false, at);
+  await at.transaction('rw', at.tables, async () => {
+    for (const t of TABLES) for (const r of data[t] ?? []) await at.table(t).put({ ...r, dirty: 1, updated_at: farmId ? now : r.updated_at });
+    await setKV('demo', false, at);
   });
+  return at.name;
 }

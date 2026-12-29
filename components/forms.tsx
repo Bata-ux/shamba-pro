@@ -2,7 +2,8 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { useFarm } from '@/lib/farm';
 import { useT } from '@/lib/i18n';
-import { save } from '@/lib/db';
+import { newId, save } from '@/lib/db';
+import { addFarm, go, moveAnimals, moveStock } from '@/lib/farms';
 import { addDays } from '@/lib/dates';
 import { stockLevels } from '@/lib/calc';
 import { recordBirth, remove, removeAnimals, saveBreeding, saveFieldLog, saveHealth, saveHerdHealth, saveItem, saveMove } from '@/lib/actions';
@@ -32,7 +33,7 @@ export function useRemove() {
 export function useForms() {
   const open = useContext(Ctx);
   const { t, date } = useT();
-  const { d, today, farm } = useFarm();
+  const { d, today, farm, farms, demo } = useFarm();
   const del = useRemove();
 
   return useMemo(() => {
@@ -47,7 +48,41 @@ export function useForms() {
     const active = d.animals.filter((a) => a.status === 'active');
     const animalOpts = active.map((a) => ({ id: a.id, label: a.tag ? `${a.name} (${a.tag})` : a.name }));
 
+    // Sample farms and real ones never exchange anything.
+    const others = farms.filter((f) => !f.here && f.demo === demo);
+    const toFarm = { name: 'to', label: t('Which farm'), type: 'pick' as const, options: others.map((f) => ({ id: f.store, label: f.farm.name })), required: true };
+    const target = (v: { to: string }) => others.find((f) => f.store === v.to)!;
+    const first = others.length === 1 ? others[0].store : undefined;
+
     return {
+      others,
+      moveAnimal: (a: T.Animal) => {
+        const key = newId();
+        open({
+          title: t('Move {name}', { name: a.name }), button: t('Move'), done: t('Moved'), initial: { to: first, on: today, n: a.count },
+          intro: t('Health records, medicine warnings and reminders go along. Milk already recorded stays on {farm}.', { farm: farm?.name ?? '' }),
+          fields: [
+            toFarm,
+            { name: 'on', label: t('Date'), type: 'date', required: true, maxDate: today, half: true },
+            { name: 'n', label: t('How many'), type: 'number', required: true, whole: true, min: 1, max: a.count, half: true, show: () => a.count > 1 },
+          ],
+          submit: (v) => moveAnimals(a, farm!, target(v as { to: string }), v.on, v.n ?? a.count, key),
+        });
+      },
+      moveStock: (i: T.Item) => {
+        const key = newId(), now = levels.get(i.id) ?? 0, u = t(i.unit);
+        open({
+          title: t('Move {name}', { name: i.name }), button: t('Move'), done: t('Moved'), initial: { to: first, date: today },
+          intro: <>{t('In stock: {n} {unit}', { n: now, unit: u })}. {t('The cost stays with the farm that bought it.')}</>,
+          fields: [
+            toFarm,
+            { name: 'qty', label: t('Amount ({unit})', { unit: u }), type: 'number', required: true, half: true, min: 0.001, max: Math.max(now, 0) },
+            { name: 'date', label: t('Date'), type: 'date', required: true, maxDate: today, half: true },
+            { name: 'notes', label: t('Notes') },
+          ],
+          submit: (v) => moveStock(i, farm!, target(v as { to: string }), v.date, v.qty, key, v.notes),
+        });
+      },
       animal: (a?: T.Animal) => open({
         title: a ? t('Edit {name}', { name: a.name }) : t('Add an animal'),
         initial: a ? { ...a } : { species: 'cattle', count: 1 },
@@ -280,9 +315,20 @@ export function useForms() {
         ],
         submit: async (v) => { await before?.(); await save('farm', { ...f, ...blank(['owner', 'place']), ...v, id: 'farm' } as T.New<T.Farm>); },
       }),
+      /** Starts another farm beside this one and opens it. */
+      another: () => open({
+        title: t('Add another farm'), initial: { currency: cur, owner: farm?.owner }, button: t('Start'), done: t('Your farm is ready'),
+        intro: t('It keeps its own animals, stock, money and tasks. {farm} stays as it is.', { farm: farm?.name ?? '' }),
+        fields: [
+          { name: 'name', label: t('Farm name'), required: true },
+          { name: 'owner', label: t('Your name'), half: true }, { name: 'place', label: t('District or village'), half: true },
+          { name: 'currency', label: t('Currency'), type: 'pick', options: CURRENCIES.map((id) => ({ id, label: id })), required: true },
+        ],
+        submit: async (v) => { go(await addFarm(v as T.New<T.Farm>)); },
+      }),
       date,
     };
-  }, [d, today, farm, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [d, today, farm, farms, demo, t]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 /** Lets a cleared answer replace the old one. */
 const blank = (names: string[]) => Object.fromEntries(names.map((n) => [n, undefined]));

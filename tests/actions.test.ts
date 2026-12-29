@@ -7,7 +7,7 @@ import { addDays, today } from '@/lib/dates';
 
 const live = async (t: 'money' | 'moves' | 'tasks' | 'animals' | 'produce') => (await db.table(t).toArray()).filter((r) => !r.deleted);
 const cow = () => save('animals', { name: 'Nakato', species: 'cattle', count: 1, status: 'active' });
-beforeEach(wipe);
+beforeEach(() => wipe());
 
 it('records a purchase as stock and as an expense, once, even when edited', async () => {
   const item_id = await saveItem({ name: 'Meal', category: 'Feed', unit: 'kg' }, 10);

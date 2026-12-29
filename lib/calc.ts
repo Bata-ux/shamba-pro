@@ -36,7 +36,7 @@ export function daysLeft(item: Item, moves: Move[], today: Day): number | null {
 export function stockValue(items: Item[], moves: Move[]): number {
   const levels = stockLevels(moves);
   return sum(items.map((i) => {
-    const bought = moves.filter((m) => m.item_id === i.id && m.reason === 'bought' && m.cost && m.qty > 0);
+    const bought = moves.filter((m) => m.item_id === i.id && (m.reason === 'bought' || m.reason === 'moved') && m.cost && m.qty > 0);
     const qty = sum(bought.map((m) => m.qty));
     return qty ? Math.max(0, levels.get(i.id) ?? 0) * (sum(bought.map((m) => m.cost!)) / qty) : 0;
   }));

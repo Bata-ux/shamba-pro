@@ -2,12 +2,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Banknote, Building2, ChartColumn, CircleCheckBig, Cloud, CloudAlert, CloudOff, House, LogOut, Menu, MessageCircleQuestion, Milk, Package, Phone, Plus, RefreshCw, Settings, Sprout } from 'lucide-react';
+import { Banknote, Building2, ChartColumn, CircleCheckBig, Cloud, CloudAlert, CloudOff, House, LayoutGrid, LogOut, Menu, MessageCircleQuestion, Milk, Moon, Package, Phone, Plus, RefreshCw, Settings, Sprout, Sun } from 'lucide-react';
 import { useFarm } from '@/lib/farm';
 import { useT } from '@/lib/i18n';
 import { enter, leave, useInside } from '@/lib/front';
+import { setLook, useDark } from '@/lib/look';
 import { startSync, sync, syncStore } from '@/lib/cloud';
 import { useForms } from './forms';
+import { FarmButton, FarmSheet } from './farm-switch';
 import { Sheet } from './ui';
 import { Welcome } from './welcome';
 
@@ -26,6 +28,8 @@ const NAV = [
   { href: '/programme', label: 'Programme', icon: Building2 }, { href: '/assistant', label: 'Ask', icon: MessageCircleQuestion }, { href: '/contacts', label: 'Contacts', icon: Phone },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
+/** Shown only to someone with more than one farm. */
+const FARMS = { href: '/farms', label: 'All my farms', icon: LayoutGrid };
 const isAt = (path: string, href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 
 export const useSync = () => useSyncExternalStore(syncStore.subscribe, syncStore.get, syncStore.get);
@@ -51,6 +55,14 @@ function SyncBadge() {
   );
 }
 
+/** One tap between light and dark. "Same as phone" is in Settings. */
+export function LookButton({ className = '', short }: { className?: string; short?: boolean }) {
+  const dark = useDark();
+  const { t } = useT();
+  const Icon = dark ? Sun : Moon, name = dark ? t('Light mode') : t('Dark mode');
+  return <button type="button" onClick={() => setLook(dark ? 'light' : 'dark')} aria-label={name} className={`flex items-center gap-3 font-semibold ${className}`}><Icon size={20} className="shrink-0" />{!short && name}</button>;
+}
+
 export function Logo({ size = 34 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className="shrink-0">
@@ -62,12 +74,13 @@ export function Logo({ size = 34 }: { size?: number }) {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { ready, farm, demo } = useFarm();
+  const { ready, farm, farms, demo } = useFarm();
+  const many = farms.length > 1;
   const { t } = useT();
   const path = usePathname();
   const forms = useForms();
   const router = useRouter();
-  const [sheet, setSheet] = useState<'more' | 'add' | null>(null);
+  const [sheet, setSheet] = useState<'more' | 'add' | 'farms' | null>(null);
   useEffect(() => setSheet(null), [path]);
   useEffect(() => startSync(), []);
   useEffect(() => {
@@ -108,19 +121,19 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="lg:pl-64">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-sun focus:px-4 focus:py-2 focus:text-onsun">{t('Skip to content')}</a>
       <aside className="noprint fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto bg-linear-to-b from-deep to-[#071f16] p-4 text-ondeep lg:flex">
-        <Link href="/" className="mb-6 flex items-center gap-3 px-2 pt-2">
-          <Logo /><span className="min-w-0"><span className="block font-display text-xl leading-tight font-bold">Shamba Pro</span><span className="block truncate text-[14px] text-ondeep/70">{farm.name}</span></span>
-        </Link>
+        <Link href="/" className="mb-4 flex items-center gap-3 px-2 pt-2"><Logo /><span className="font-display text-xl leading-tight font-bold">Shamba Pro</span></Link>
+        <FarmButton onClick={() => setSheet('farms')} className="mb-3 w-full bg-white/10 hover:bg-white/15" />
         <button type="button" onClick={() => setSheet('add')} className="mb-4 flex min-h-12 items-center gap-2.5 rounded-xl bg-sun px-3 font-bold text-onsun hover:brightness-105"><Plus size={21} strokeWidth={2.5} />{t('Add a record')}</button>
         <nav aria-label={t('Main')} className="flex-1 space-y-0.5">
-          {NAV.map((n) => (
+          {(many ? [NAV[0], FARMS, ...NAV.slice(1)] : NAV).map((n) => (
             <Link key={n.href} href={n.href} aria-current={isAt(path, n.href) ? 'page' : undefined}
               className="flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold text-ondeep/80 hover:bg-deep2 aria-[current]:bg-deep2 aria-[current]:text-sun">
               <n.icon size={20} /> {t(n.label)}
             </Link>
           ))}
         </nav>
-        <Link href="/welcome" onClick={leave} className="mt-3 flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold text-ondeep/80 hover:bg-deep2"><LogOut size={20} /> {t('Exit to main page')}</Link>
+        <LookButton className="mt-3 min-h-11 w-full rounded-xl px-3 text-ondeep/80 hover:bg-deep2" />
+        <Link href="/welcome" onClick={leave} className="flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold text-ondeep/80 hover:bg-deep2"><LogOut size={20} /> {t('Exit to main page')}</Link>
         <SyncBadge />
       </aside>
       {demo && (
@@ -128,6 +141,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {t('Sample farm: nothing here is real.')} <Link href="/settings#start" className="py-1 text-sun underline underline-offset-4">{t('Set up my farm')}</Link> <Link href="/welcome" onClick={leave} className="inline-flex items-center gap-1.5 py-1 underline underline-offset-4"><LogOut size={16} /><span className="sr-only sm:not-sr-only">{t('Exit')}</span></Link>
         </div>
       )}
+      {many && <div className="noprint sticky top-0 z-20 bg-deep px-2 py-1 text-ondeep lg:hidden"><FarmButton onClick={() => setSheet('farms')} className="w-full" /></div>}
       <main id="main" className="min-h-dvh pb-32 lg:pb-0">{children}</main>
       <nav aria-label={t('Main')} className="noprint fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-stretch rounded-[1.75rem] border border-white/15 bg-[#0b2f22]/90 px-1 text-ondeep shadow-[0_16px_40px_-12px_rgb(0_0_0/.5)] backdrop-blur-xl lg:hidden">
         {tab(NAV[0])}{tab(NAV[1])}
@@ -139,15 +153,19 @@ export function Shell({ children }: { children: ReactNode }) {
       </nav>
       {sheet === 'more' && (
         <Sheet title={t('More')} onClose={() => setSheet(null)}>
+          <button type="button" onClick={() => setSheet('farms')} className="mb-2 flex min-h-14 w-full items-center gap-3 rounded-2xl bg-deep px-4 text-left font-semibold text-ondeep"><LayoutGrid size={21} className="shrink-0 text-sun" /><span className="min-w-0 flex-1 truncate">{farm.name}</span><span className="shrink-0 text-[15px] text-ondeep/75">{t('My farms')}</span></button>
           <div className="grid grid-cols-2 gap-2">
             {[...NAV.slice(2, 4), ...NAV.slice(5)].map((n) => <Link key={n.href} href={n.href} onClick={() => setSheet(null)} className="flex min-h-14 items-center gap-3 rounded-2xl bg-soft px-4 font-semibold"><n.icon size={21} className="shrink-0 text-leaf" />{t(n.label)}</Link>)}
           </div>
+          <LookButton className="mt-2 min-h-14 w-full justify-center rounded-2xl border-[1.5px] border-line px-4" />
           <Link href="/welcome" onClick={() => { setSheet(null); leave(); }} className="mt-2 flex min-h-14 items-center justify-center gap-3 rounded-2xl border-[1.5px] border-line px-4 font-semibold"><LogOut size={20} />{t('Exit to main page')}</Link>
           <div className="mt-3 rounded-2xl bg-deep p-1"><SyncBadge /></div>
         </Sheet>
       )}
+      {sheet === 'farms' && <FarmSheet onClose={() => setSheet(null)} />}
       {sheet === 'add' && (
         <Sheet title={t('Add a record')} onClose={() => setSheet(null)}>
+          {many && <p className="mb-3 text-mute">{t('On {farm}', { farm: farm.name })}</p>}
           <div className="grid gap-2">
             <Link href="/produce" onClick={() => setSheet(null)} className="flex min-h-14 items-center rounded-2xl bg-sun px-5 font-semibold text-onsun">{t('Milk and eggs')}</Link>
             {add.map(([label, go]) => <button key={label} type="button" onClick={() => { setSheet(null); go(); }} className="min-h-14 rounded-2xl bg-soft px-5 text-left font-semibold hover:brightness-97">{label}</button>)}

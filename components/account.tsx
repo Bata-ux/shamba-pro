@@ -1,8 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { cloud, joinFarm, myFarms, openOnlineFarm, putFarmOnline, sync, unsentCount, type FarmRow } from '@/lib/cloud';
-import { wipe } from '@/lib/db';
+import { cloud, joinFarm, myFarms, openOnlineFarm, dropOnline, putFarmOnline, sync, unsentCount, type FarmRow } from '@/lib/cloud';
 import { useFarm } from '@/lib/farm';
 import { useT } from '@/lib/i18n';
 import { Button, Pill, useToast } from './ui';
@@ -11,7 +10,8 @@ import { Button, Pill, useToast } from './ui';
 export function Account() {
   const { t } = useT();
   const toast = useToast();
-  const { farm, demo, linked } = useFarm();
+  const { farm, farms: here, demo, linked } = useFarm();
+  const anyOnline = here.some((f) => f.linked);
   const [session, setSession] = useState<Session | null>(null);
   const [mode, setMode] = useState<'in' | 'up' | 'forgot' | 'reset'>('in');
   const [email, setEmail] = useState('');
@@ -46,7 +46,7 @@ export function Account() {
     return () => data.subscription.unsubscribe();
   }, []);
   useEffect(() => {
-    if (!session || linked) return;
+    if (!session) return;
     run(async () => setFarms(await myFarms()));
   }, [session, linked, run]);
 
@@ -89,13 +89,13 @@ export function Account() {
   );
 
   const signOut = () => run(async () => {
-    if (linked && leaving === null) {
+    if (anyOnline && leaving === null) {
       await sync();
       const n = await unsentCount();
       if (n) { setLeaving(n); return; }
     }
     await cloud!.auth.signOut({ scope: 'local' });
-    if (linked) await wipe();
+    await dropOnline();
     setLeaving(null); setFarms(null);
   });
 
@@ -107,23 +107,24 @@ export function Account() {
       </div>
       {leaving !== null && <p role="alert" className="rounded-xl bg-claysoft px-4 py-3 font-semibold text-clay">{t('{n} records have not been sent yet. Signing out removes them from this device for good.', { n: leaving })}</p>}
       {note}
-      {!linked && farms && (
+      {farms && (
         <div className="space-y-4">
-          {farms.map((f) => (
+          {farms.filter((f) => f.id !== linked).map((f) => (
             <div key={f.id} className="rounded-2xl bg-soft p-4">
               <p className="font-display text-xl font-bold">{f.name}</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Button small disabled={busy} onClick={() => run(() => openOnlineFarm(f.id, real))}>{real ? t("Open it and add this device's records") : t('Open this farm')}</Button>
+                <Button small disabled={busy} onClick={() => run(async () => { await openOnlineFarm(f.id, false); })}>{t('Open this farm')}</Button>
+                {real && !linked && !here.some((x) => x.linked === f.id) && <Button small look="plain" disabled={busy} onClick={() => run(async () => { await openOnlineFarm(f.id, true); })}>{t("Put {name}'s records into it", { name: farm!.name })}</Button>}
               </div>
             </div>
           ))}
-          {real && <Button className="w-full" disabled={busy} onClick={() => run(() => putFarmOnline(farm!.name))}>{t('Put {name} online', { name: farm!.name })}</Button>}
+          {real && !linked && <Button className="w-full" disabled={busy} onClick={() => run(() => putFarmOnline(farm!.name))}>{t('Put {name} online', { name: farm!.name })}</Button>}
           {!real && !farms.length && <p className="text-mute">{t('Set up your farm first, then come back here to put it online. Or join one with a code.')}</p>}
           <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); run(() => joinFarm(code, false)); }}>
             <label className="min-w-0 flex-1 font-semibold">{t('Join with a farm code')}<input className="field mt-1.5 font-normal uppercase" required value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" /></label>
             <Button type="submit" look="plain" disabled={busy}>{t('Join')}</Button>
           </form>
-          {real && <p className="text-[15px] text-mute">{t('Joining another farm replaces what is on this device. Make a backup first if you need it.')}</p>}
+          {real && <p className="text-[15px] text-mute">{t('A farm you open or join is added beside the ones already on this device.')}</p>}
         </div>
       )}
       {linked && (

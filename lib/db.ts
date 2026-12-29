@@ -9,12 +9,17 @@ export const TABLES: TableName[] = [
 
 type KV = { k: string; v: unknown };
 
-class ShambaDB extends Dexie {
+/** The first farm's store. It also keeps what belongs to the device and not to one farm. */
+export const HOME = 'shamba-pro';
+/** Every other farm has a store of its own, so no record, backup or sync can cross from one farm to another. */
+export const MORE = 'shamba-pro-farm-';
+
+export class ShambaDB extends Dexie {
   kv!: Table<KV, string>;
   /** Summaries other farms gave to a programme run from this device. Never part of this farm's records, backup or sync. */
   shared!: Table<Shared, string>;
-  constructor() {
-    super('shamba-pro');
+  constructor(name = HOME) {
+    super(name);
     this.version(1).stores({
       ...Object.fromEntries(TABLES.map((t) => [t, 'id, dirty'])),
       moves: 'id, dirty, ref', money: 'id, dirty, ref', tasks: 'id, dirty, ref',
@@ -26,10 +31,29 @@ class ShambaDB extends Dexie {
     return this.table(name) as Table<Tables[K], string>;
   }
 }
-export const db = new ShambaDB();
 
-export const getKV = async <T>(k: string) => (await db.kv.get(k))?.v as T | undefined;
-export const setKV = (k: string, v: unknown) => db.kv.put({ k, v });
+const HERE = 'farmNow';
+const chosen = () => {
+  try { const n = localStorage.getItem(HERE); if (n?.startsWith(MORE)) return n; } catch { /* storage refused */ }
+  return HOME;
+};
+/** The farm on screen. It is fixed until the page loads again: a save under way can never land on another farm. */
+export const db = new ShambaDB(chosen());
+const stores = new Map<string, ShambaDB>([[db.name, db]]);
+export const store = (name: string) => {
+  let s = stores.get(name);
+  if (!s) stores.set(name, (s = new ShambaDB(name)));
+  return s;
+};
+/** Where summaries gathered for a programme are kept, whichever farm is on screen. */
+export const home = store(HOME);
+/** Remembers which farm to show. False if this browser cannot remember it. */
+export const choose = (name: string) => {
+  try { localStorage.setItem(HERE, name); return localStorage.getItem(HERE) === name; } catch { return false; }
+};
+
+export const getKV = async <T>(k: string, at = db) => (await at.kv.get(k))?.v as T | undefined;
+export const setKV = (k: string, v: unknown, at = db) => at.kv.put({ k, v });
 
 export const newId = () => crypto.randomUUID();
 
@@ -60,8 +84,8 @@ export async function setDeleted(name: TableName, id: string, deleted: 0 | 1) {
 }
 
 /** Clears this farm. Farms gathered for a programme stay unless everything is to go. */
-export async function wipe(everything = false) {
-  await db.transaction('rw', db.tables, async () => {
-    for (const t of db.tables) if (everything || t.name !== 'shared') await t.clear();
+export async function wipe(everything = false, at = db) {
+  await at.transaction('rw', at.tables, async () => {
+    for (const t of at.tables) if (everything || t.name !== 'shared') await t.clear();
   });
 }

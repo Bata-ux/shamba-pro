@@ -1,14 +1,18 @@
 'use client';
+import type { MouseEvent } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { stockLevels, type Alert } from '@/lib/calc';
 import { useFarm } from '@/lib/farm';
 import { useT } from '@/lib/i18n';
+import type { Data } from '@/lib/types';
 import { AnimalPic, CropPic, ItemPic } from './pics';
 
 /** Each alert with a picture of what it is about. Urgent ones take the full width in red. */
-export function Attention({ alerts }: { alerts: Alert[] }) {
-  const { d, today } = useFarm();
+/** from: another farm's records, whose alerts open on that farm. */
+export function Attention({ alerts, from, onOpen }: { alerts: Alert[]; from?: Data; onOpen?: (href: string) => void }) {
+  const here = useFarm(), { today } = here, d = from ?? here.d;
+  const jump = (href: string) => (onOpen ? (e: MouseEvent) => { e.preventDefault(); onOpen(href); } : undefined);
   const { t, date, unit } = useT();
   const levels = stockLevels(d.moves);
   return (
@@ -19,7 +23,7 @@ export function Attention({ alerts }: { alerts: Alert[] }) {
         const pic = (size: number, on?: string) => (animal ? <AnimalPic animal={animal} size={size} className={on} /> : crop ? <CropPic crop={crop} today={today} size={size} /> : <ItemPic category={item?.category ?? ''} size={size} />);
         if (a.level === 'urgent') return (
           <li key={a.key} className="sm:col-span-2">
-            <Link href={a.href} className="flex items-center gap-4 rounded-3xl bg-clay p-3 pr-5 text-bg transition hover:brightness-110">
+            <Link href={a.href} onClick={jump(a.href)} className="flex items-center gap-4 rounded-3xl bg-clay p-3 pr-5 text-bg transition hover:brightness-110">
               {pic(84, 'bg-white/90')}
               <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold opacity-85">{t('Urgent')}</span><span className="block font-display text-[21px] leading-tight font-bold sm:text-[24px]">{say}</span></span>
               <ChevronRight size={22} className="shrink-0" />
@@ -30,7 +34,7 @@ export function Attention({ alerts }: { alerts: Alert[] }) {
         const what = { low: item && t('{n} {unit} left', { n: level.toLocaleString('en-GB'), unit: unit(item.unit, level) }), end: t('Running down'), expires: t('Expires'), birth: t('Birth expected'), harvest: n <= 0 ? t('Ready to harvest') : t('Harvest') }[a.kind as string];
         return (
           <li key={a.key}>
-            <Link href={a.href} aria-label={say} className="lift flex h-full items-center gap-3.5 rounded-3xl border border-line bg-panel p-3 pr-4 transition hover:-translate-y-0.5">
+            <Link href={a.href} onClick={jump(a.href)} aria-label={say} className="lift flex h-full items-center gap-3.5 rounded-3xl border border-line bg-panel p-3 pr-4 transition hover:-translate-y-0.5">
               {pic(68)}
               <span className="min-w-0 flex-1">
                 <span className="block font-display text-[18px] leading-tight font-bold break-words">{crop ? t(crop.crop) : a.vars.name}</span>

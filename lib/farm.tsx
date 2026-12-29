@@ -2,11 +2,12 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, TABLES } from './db';
+import { go, inOrder, refOf, storeNames, type FarmRef } from './farms';
 import { today as now, type Day } from './dates';
 import { SPECIES } from './options';
 import type { Data, Farm, TableName } from './types';
 
-type Value = { ready: boolean; farm: Farm | null; demo: boolean; linked: string | null; today: Day; money: (n: number, compact?: boolean) => string } & { d: Data };
+type Value = { ready: boolean; farm: Farm | null; demo: boolean; linked: string | null; today: Day; /** Every farm on this device, this one included. */ farms: FarmRef[]; money: (n: number, compact?: boolean) => string } & { d: Data };
 const Ctx = createContext<Value | null>(null);
 
 const useTable = (t: TableName) =>
@@ -27,6 +28,14 @@ export function FarmProvider({ children }: { children: ReactNode }) {
   const kv = useLiveQuery(async () => ({
     demo: Boolean((await db.kv.get('demo'))?.v), linked: ((await db.kv.get('farmId'))?.v as string) ?? null,
   }));
+  const [names, setNames] = useState<string[]>([db.name]);
+  useEffect(() => {
+    const look = () => { storeNames().then((x) => setNames([...new Set([db.name, ...x])])).catch(() => {}); };
+    look();
+    addEventListener('shamba:farms', look);
+    return () => removeEventListener('shamba:farms', look);
+  }, []);
+  const farms = useLiveQuery(async () => inOrder(await Promise.all(names.map((n) => refOf(n)))), [names], [] as FarmRef[]);
   const [today, setToday] = useState<Day>('2000-01-01');
   useEffect(() => {
     const tick = () => setToday(now());
@@ -41,11 +50,14 @@ export function FarmProvider({ children }: { children: ReactNode }) {
     d.animals = d.animals.map((a) => (SPECIES[a.species] ? a : { ...a, species: 'other' }));
     const farm = d.farm[0] ?? null;
     return {
-      ready: tables.every(Boolean) && !!kv && today !== '2000-01-01', farm, d, today,
+      farms, ready: tables.every(Boolean) && !!kv && today !== '2000-01-01', farm, d, today,
       demo: kv?.demo ?? false, linked: kv?.linked ?? null,
       money: (n: number, compact?: boolean) => formatMoney(farm?.currency ?? 'UGX', n, compact),
     };
-  }, [...tables, kv, today]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [...tables, kv, today, farms]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The farm that was open is gone, but others are here: show one of those.
+  const lost = value.ready && !value.farm && farms.find((f) => !f.here)?.store;
+  useEffect(() => { if (lost) go(lost); }, [lost]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 export const useFarm = () => useContext(Ctx)!;

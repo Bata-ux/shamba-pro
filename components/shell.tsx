@@ -1,0 +1,140 @@
+'use client';
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Banknote, ChartColumn, CircleCheckBig, Cloud, CloudAlert, CloudOff, House, Menu, MessageCircleQuestion, Milk, Package, Phone, Plus, RefreshCw, Settings, Sprout } from 'lucide-react';
+import { useFarm } from '@/lib/farm';
+import { useT } from '@/lib/i18n';
+import { startSync, sync, syncStore } from '@/lib/cloud';
+import { useForms } from './forms';
+import { Sheet } from './ui';
+import { Welcome } from './welcome';
+
+/** An ear tag, to match how animals are shown throughout. */
+const TagIcon = ({ size = 24, className }: { size?: number; className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" className={className} aria-hidden>
+    <path d="M10 2h4a1 1 0 0 1 1 1v3l4 3a2 2 0 0 1 1 1.7V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9.3A2 2 0 0 1 5 9l4-3V3a1 1 0 0 1 1-1Z" /><path d="M12 6h.01M9 15h6" />
+  </svg>
+);
+
+const NAV = [
+  { href: '/', label: 'Today', icon: House }, { href: '/animals', label: 'Animals', icon: TagIcon },
+  { href: '/produce', label: 'Milk and eggs', icon: Milk }, { href: '/crops', label: 'Crops', icon: Sprout },
+  { href: '/stock', label: 'Stock', icon: Package }, { href: '/money', label: 'Money', icon: Banknote },
+  { href: '/tasks', label: 'Tasks', icon: CircleCheckBig }, { href: '/reports', label: 'Reports', icon: ChartColumn },
+  { href: '/assistant', label: 'Ask', icon: MessageCircleQuestion }, { href: '/contacts', label: 'Contacts', icon: Phone },
+  { href: '/settings', label: 'Settings', icon: Settings },
+];
+const isAt = (path: string, href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+
+export const useSync = () => useSyncExternalStore(syncStore.subscribe, syncStore.get, syncStore.get);
+function SyncBadge() {
+  const s = useSync();
+  const { linked } = useFarm();
+  const { t } = useT();
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    const f = () => setOffline(!navigator.onLine);
+    f(); addEventListener('online', f); addEventListener('offline', f);
+    return () => { removeEventListener('online', f); removeEventListener('offline', f); };
+  }, []);
+  const [Icon, text] = offline ? [CloudOff, t('Offline. Your records are safe on this device.')] as const
+    : !linked ? [CloudOff, t('Saved on this device only')] as const
+    : s.status === 'busy' ? [RefreshCw, t('Syncing…')] as const
+    : s.status === 'error' ? [CloudAlert, t('Sync failed. Tap to try again.')] as const
+    : [Cloud, t('Synced')] as const;
+  return (
+    <button type="button" onClick={() => sync()} disabled={!linked} className="flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[14px] text-ondeep/80 enabled:hover:bg-deep2">
+      <Icon size={17} className={`shrink-0 ${s.status === 'busy' ? 'animate-spin' : ''}`} /> {text}
+    </button>
+  );
+}
+
+export function Logo({ size = 34 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className="shrink-0">
+      <rect width="40" height="40" rx="10" fill="#ffc928" />
+      <path d="M5 23.5 17.5 20v14.5H11a6 6 0 0 1-6-6Z" fill="#1f7a4d" /><path d="m20.5 19.2 14.5-4V28.5a6 6 0 0 1-6 6h-8.5Z" fill="#0e3b2b" />
+      <path d="M11 5.5h6.5V17L5 20.5V11.5a6 6 0 0 1 6-6Z" fill="#b9643f" /><path d="M20.5 5.5H29a6 6 0 0 1 6 6v.7l-14.5 4Z" fill="#4f9a3d" />
+    </svg>
+  );
+}
+
+export function Shell({ children }: { children: ReactNode }) {
+  const { ready, farm, demo } = useFarm();
+  const { t } = useT();
+  const path = usePathname();
+  const forms = useForms();
+  const [sheet, setSheet] = useState<'more' | 'add' | null>(null);
+  useEffect(() => setSheet(null), [path]);
+  useEffect(() => startSync(), []);
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    navigator.storage?.persist?.().catch(() => {});
+  }, []);
+
+  if (!ready) return <div className="grid min-h-dvh place-items-center bg-deep"><Logo size={72} /></div>;
+  if (!farm) return <Welcome />;
+
+  const add: [string, () => void][] = [
+    [t('Money in'), () => forms.money('income')], [t('Money out'), () => forms.money('expense')],
+    [t('Record health care'), () => forms.health()], [t('Add a task'), () => forms.task()],
+    [t('Add an animal'), () => forms.animal()], [t('Add a stock item'), () => forms.item()], [t('Plant a crop'), () => forms.crop()],
+  ];
+  const tab = (n: (typeof NAV)[number]) => (
+    <Link key={n.href} href={n.href} aria-current={isAt(path, n.href) ? 'page' : undefined}
+      className="flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[13px] font-semibold text-ondeep/70 aria-[current]:text-sun">
+      <n.icon size={23} /><span className="max-w-full truncate">{t(n.label)}</span>
+    </Link>
+  );
+  return (
+    <div className="lg:pl-64">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-sun focus:px-4 focus:py-2 focus:text-onsun">{t('Skip to content')}</a>
+      <aside className="noprint fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto bg-deep p-4 text-ondeep lg:flex">
+        <Link href="/" className="mb-6 flex items-center gap-3 px-2 pt-2">
+          <Logo /><span className="min-w-0"><span className="block font-display text-xl leading-tight font-bold">Shamba Pro</span><span className="block truncate text-[14px] text-ondeep/70">{farm.name}</span></span>
+        </Link>
+        <button type="button" onClick={() => setSheet('add')} className="mb-4 flex min-h-12 items-center gap-2.5 rounded-xl bg-sun px-3 font-bold text-onsun hover:brightness-105"><Plus size={21} strokeWidth={2.5} />{t('Add a record')}</button>
+        <nav aria-label={t('Main')} className="flex-1 space-y-0.5">
+          {NAV.map((n) => (
+            <Link key={n.href} href={n.href} aria-current={isAt(path, n.href) ? 'page' : undefined}
+              className="flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold text-ondeep/80 hover:bg-deep2 aria-[current]:bg-deep2 aria-[current]:text-sun">
+              <n.icon size={20} /> {t(n.label)}
+            </Link>
+          ))}
+        </nav>
+        <SyncBadge />
+      </aside>
+      {demo && (
+        <div className="noprint flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-sun px-4 py-2 text-center text-[15px] font-semibold text-onsun">
+          {t('Sample farm: nothing here is real.')} <Link href="/settings#start" className="py-1 underline underline-offset-4">{t('Set up my farm')}</Link>
+        </div>
+      )}
+      <main id="main" className="min-h-dvh pb-24 lg:pb-0">{children}</main>
+      <nav aria-label={t('Main')} className="noprint fixed inset-x-0 bottom-0 z-30 flex items-stretch bg-deep px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {tab(NAV[0])}{tab(NAV[1])}
+        <div className="flex flex-1 justify-center">
+          <button type="button" onClick={() => setSheet('add')} aria-label={t('Add a record')} className="-mt-5 grid size-16 place-items-center rounded-full border-4 border-bg bg-sun text-onsun"><Plus size={30} strokeWidth={2.5} /></button>
+        </div>
+        {tab(NAV[4])}
+        <button type="button" onClick={() => setSheet('more')} className="flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[13px] font-semibold text-ondeep/70"><Menu size={23} />{t('More')}</button>
+      </nav>
+      {sheet === 'more' && (
+        <Sheet title={t('More')} onClose={() => setSheet(null)}>
+          <div className="grid grid-cols-2 gap-2">
+            {[...NAV.slice(2, 4), ...NAV.slice(5)].map((n) => <Link key={n.href} href={n.href} onClick={() => setSheet(null)} className="flex min-h-14 items-center gap-3 rounded-2xl bg-soft px-4 font-semibold"><n.icon size={21} className="shrink-0 text-leaf" />{t(n.label)}</Link>)}
+          </div>
+          <div className="mt-3 rounded-2xl bg-deep p-1"><SyncBadge /></div>
+        </Sheet>
+      )}
+      {sheet === 'add' && (
+        <Sheet title={t('Add a record')} onClose={() => setSheet(null)}>
+          <div className="grid gap-2">
+            <Link href="/produce" onClick={() => setSheet(null)} className="flex min-h-14 items-center rounded-2xl bg-sun px-5 font-semibold text-onsun">{t('Milk and eggs')}</Link>
+            {add.map(([label, go]) => <button key={label} type="button" onClick={() => { setSheet(null); go(); }} className="min-h-14 rounded-2xl bg-soft px-5 text-left font-semibold hover:brightness-97">{label}</button>)}
+          </div>
+        </Sheet>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+  --bg: #ffffff; --soft: #f1f5ec; --panel: #ffffff; --ink: #10261c; --mute: #56695e; --line: #dce4d8;
+  --deep: #0e3b2b; --on-deep: #f3f8ef; --deep-2: #18503b; --leaf: #1f7a4d; --leaf-soft: #ddf0df;
+  --sun: #ffc928; --on-sun: #2a2000; --clay: #b23a1e; --clay-soft: #fbe5de; --amber-soft: #fff1c4; --amber: #7a5600;
+  --series-1: #1f7a4d; --series-2: #e0a100; --murram: #b9643f;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b1812; --soft: #12231b; --panel: #14271e; --ink: #ecf4ea; --mute: #a2b5a8; --line: #264034;
+  --deep: #06120c; --on-deep: #ecf4ea; --deep-2: #17362a; --leaf: #67c58c; --leaf-soft: #1a4030;
+  --sun: #ffcd3c; --on-sun: #2a2000; --clay: #ff9d83; --clay-soft: #47231a; --amber-soft: #42360f; --amber: #ffda72;
+  --series-1: #3fae76; --series-2: #c48a00; --murram: #7d4229;
+}
+@theme inline {
+  --color-bg: var(--bg); --color-soft: var(--soft); --color-panel: var(--panel); --color-ink: var(--ink);
+  --color-mute: var(--mute); --color-line: var(--line); --color-deep: var(--deep); --color-ondeep: var(--on-deep);
+  --color-deep2: var(--deep-2); --color-leaf: var(--leaf); --color-leafsoft: var(--leaf-soft); --color-sun: var(--sun);
+  --color-onsun: var(--on-sun); --color-clay: var(--clay); --color-claysoft: var(--clay-soft);
+  --color-amber: var(--amber); --color-ambersoft: var(--amber-soft);
+  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-display: 'Gabarito Variable', 'Hanken Grotesk Variable', system-ui, sans-serif;
+}
+@layer base {
+  html { scroll-padding-top: 5rem; -webkit-text-size-adjust: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 16px; line-height: 1.5; overflow-x: clip; }
+  h1, h2, h3 { font-family: var(--font-display); line-height: 1.1; text-wrap: balance; }
+  button, [role='button'], select, summary { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; box-shadow: 0 0 0 2px var(--deep); }
+  input[type='number'] { appearance: textfield; }
+  input[type='number']::-webkit-inner-spin-button { appearance: none; }
+}
+@utility num { font-variant-numeric: tabular-nums; }
+@utility field {
+  width: 100%; min-height: 3rem; border-radius: 0.75rem; border: 1.5px solid var(--line); background: var(--bg);
+  color: var(--ink); padding: 0.55rem 0.85rem; font-size: 1rem;
+  &:focus { border-color: var(--leaf); outline: 2px solid var(--leaf); outline-offset: -1px; box-shadow: none; }
+}
+dialog.sheet {
+  margin: auto auto 0; width: 100%; max-width: 100%; max-height: 92dvh; border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--panel); color: var(--ink); padding: 0; overflow: hidden;
+}
+dialog.sheet[open] { display: flex; flex-direction: column; animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.3, 1); }
+dialog.sheet::backdrop { background: rgb(4 20 13 / 0.55); }
+@media (min-width: 640px) {
+  dialog.sheet { margin: auto; max-width: 32rem; border-radius: 1.5rem; max-height: 88dvh; }
+}
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+@keyframes toast { from { transform: translateY(12px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media print {
+  .noprint { display: none !important; }
+  main { padding: 0 !important; margin: 0 !important; }
+}

@@ -1,4 +1,46 @@
-# shamba-pro
-Revolutionary Farm Management System for Africa
-## Latest Update
-Fixed all component files - ready for deployment!
+# Shamba Pro
+
+Farm records for animals, milk and eggs, crops, stock, money and tasks. It works without internet, on a phone or a computer, in English, Luganda and Kiswahili.
+
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. Nothing needs setting up: records are kept in the browser. `npm test` checks the calculations and record keeping.
+
+## Switch on accounts and sync
+
+1. Create a project at https://supabase.com.
+2. In its SQL editor, run [`supabase/schema.sql`](supabase/schema.sql).
+3. Under Authentication > URL Configuration, set the Site URL to your web address and add `https://your-address/settings` to the redirect URLs.
+4. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then build again.
+
+Everyone who joins a farm sees and can change everything in it, including money. Only the person who put the farm online can show or replace its join code.
+
+## Switch on the assistant
+
+Set `ANTHROPIC_API_KEY` and `ASSISTANT_MODEL` (see [`.env.example`](.env.example)). In production it answers only signed-in people, 40 questions a day each, so it needs accounts too. Anyone can create an account, so also set a spending limit on the key. A question is sent with a summary of the farm's records; contacts and buyers are left out.
+
+## Put it on the web
+
+Import the repository at https://vercel.com/new and add the variables above. Any host that runs Next.js works.
+
+## How it is built
+
+| Where | What |
+|---|---|
+| `lib/db.ts` | The device's own database (IndexedDB). Every write goes through `save`. |
+| `lib/actions.ts` | Records that cause others: a purchase is also an expense, a treatment uses medicine and sets a reminder. |
+| `lib/calc.ts` | All sums and warnings, as plain functions. |
+| `lib/cloud.ts` | Sync. The newest edit of a record wins. |
+| `lib/lang/` | Translations. The English phrase is the key. |
+| `components/forms.tsx` | Every form. |
+| `components/farm-map.tsx` | The map: each plot drawn to size, by crop and growth. |
+| `public/sw.js` | Keeps the app available offline. |
+
+Stock levels are never stored. They are the sum of what came in and went out, so two phones can record at once without losing anything.
+
+Detail pages use `?id=` rather than a path, so the whole interface can be wrapped as a phone app later.

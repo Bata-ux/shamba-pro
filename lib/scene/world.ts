@@ -109,6 +109,9 @@ function field(x: number, z: number): [number[], number] {
   return [TINTS[who % TINTS.length], b - a];
 }
 
+/** Set once this device proves too slow for moving pictures, so later scenes start still. */
+let weak = false;
+
 export class World {
   private r: WebGLRenderer;
   private scene = new Scene();
@@ -120,7 +123,7 @@ export class World {
   private W = 100; private D = 70; private w = 1; private h = 1;
   private at = { turn: 0, tilt: 1.45, zoom: 1.02 };
   private to = { turn: 0, tilt: 0.5, zoom: 1 };
-  private raf = 0; private last = 0; private slow = 0; private frames = 0;
+  private raf = 0; private last = 0; private slow = 0; private stuck = 0; private frames = 0;
   private seen = true; private gone = false; private frozen = false; private dirty = true; private drag: { x: number; turn: number } | null = null;
   private stop: (() => void)[] = [];
   view: View = 'drone';
@@ -143,7 +146,8 @@ export class World {
     this.at.turn = this.to.turn = this.o.scope === 'animal' ? 0.55 : o.scope === 'plot' ? 0.35 : -0.16;
     this.to.tilt = this.tilt();
     if (o.scope === 'animal' || o.still || matchMedia('(prefers-reduced-motion: reduce)').matches) this.at.tilt = this.to.tilt;
-    this.frozen = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.frozen = weak || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (weak) { this.at.tilt = this.to.tilt; this.r.setPixelRatio(1); }
     this.sun.castShadow = true; this.sun.shadow.mapSize.setScalar(lite ? 1536 : 2560); this.sun.shadow.radius = 3;
     this.scene.add(this.farm, this.sun, this.sun.target);
     this.resize();
@@ -363,7 +367,7 @@ export class World {
     const gap = Math.min(100, now - this.last || 16);
     const moving = Math.abs(this.at.tilt - this.to.tilt) + Math.abs(this.at.turn - this.to.turn) + Math.abs(this.at.zoom - this.to.zoom) > 0.0008;
     if (this.seen && !document.hidden && (this.dirty || moving || (!this.frozen && now - this.last > 30))) {
-      if (this.frozen && matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(this.at, this.to);
+      if (weak || (this.frozen && matchMedia('(prefers-reduced-motion: reduce)').matches)) Object.assign(this.at, this.to);
       // The first look glides down from straight above.
       const k = 1 - Math.exp(-gap / (this.drag ? 60 : this.frames < 90 ? 520 : 260));
       for (const x of ['turn', 'tilt', 'zoom'] as const) this.at[x] += (this.to[x] - this.at[x]) * k;
@@ -371,7 +375,13 @@ export class World {
       const t0 = performance.now();
       this.paint(); this.dirty = false; this.frames++;
       // A phone that struggles gets a sharp still picture instead of a slow film.
-      if (this.frames > 4 && !this.frozen) { this.slow += Math.max(performance.now() - t0, now - this.last > 30 && this.last ? now - this.last - 17 : 0); if (this.frames === 40 && this.slow / 36 > 42) { this.r.setPixelRatio(1); this.r.setSize(this.w, this.h, false); } if (this.frames === 80 && this.slow / 76 > 48) this.frozen = true; }
+      if (this.frames > 4 && !this.frozen) {
+        const cost = Math.min(400, Math.max(performance.now() - t0, this.last ? now - this.last - 17 : 0));
+        this.slow += cost; this.stuck = cost > 130 ? this.stuck + 1 : 0;
+        if (this.stuck === 5) { weak = this.frozen = this.dirty = true; Object.assign(this.at, this.to); }
+        if (weak || (this.frames === 40 && this.slow / 36 > 42)) { this.r.setPixelRatio(1); this.r.setSize(this.w, this.h, false); }
+        if (this.frames === 80 && this.slow / 76 > 48) this.frozen = true;
+      }
       this.last = now;
     }
     this.raf = requestAnimationFrame(this.loop);

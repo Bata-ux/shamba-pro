@@ -1,7 +1,7 @@
 import type { Day } from './dates';
 
 export type Base = { id: string; updated_at: number; deleted: 0 | 1; dirty: 0 | 1 };
-export type Species = 'cattle' | 'goat' | 'sheep' | 'pig' | 'chicken' | 'rabbit' | 'other';
+export type Species = 'cattle' | 'goat' | 'sheep' | 'chicken' | 'turkey' | 'rabbit' | 'other';
 
 export type Farm = Base & { name: string; owner?: string; place?: string; currency: string };
 export type Animal = Base & {

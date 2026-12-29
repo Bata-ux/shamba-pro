@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, TABLES } from './db';
 import { today as now, type Day } from './dates';
+import { SPECIES } from './options';
 import type { Data, Farm, TableName } from './types';
 
 type Value = { ready: boolean; farm: Farm | null; demo: boolean; linked: string | null; today: Day; money: (n: number, compact?: boolean) => string } & { d: Data };
@@ -36,6 +37,8 @@ export function FarmProvider({ children }: { children: ReactNode }) {
   }, []);
   const value = useMemo(() => {
     const d = Object.fromEntries(TABLES.map((t, i) => [t, tables[i] ?? []])) as unknown as Data & { farm: Farm[] };
+    // Older records can name a kind this version no longer lists.
+    d.animals = d.animals.map((a) => (SPECIES[a.species] ? a : { ...a, species: 'other' }));
     const farm = d.farm[0] ?? null;
     return {
       ready: tables.every(Boolean) && !!kv && today !== '2000-01-01', farm, d, today,

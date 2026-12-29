@@ -4,22 +4,23 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, Check, CloudOff, FileSpreadsheet, Languages, Syringe } from 'lucide-react';
 import { demoRows, loadDemo } from '@/lib/demo';
 import { cloudReady } from '@/lib/cloud';
-import { heldUntil, moneyByMonth, moneyIn, producePerDay, sum } from '@/lib/calc';
+import { growth, heldUntil, moneyByMonth, moneyIn, producePerDay, sum } from '@/lib/calc';
 import { addDays, daysBetween, lastDays } from '@/lib/dates';
 import { wipe } from '@/lib/db';
 import { formatMoney, useFarm } from '@/lib/farm';
 import { enter } from '@/lib/front';
 import { LANGS, useT } from '@/lib/i18n';
+import { PHOTOS } from '@/lib/photos';
 import { asset } from '@/lib/scene/asset';
-import type { Species } from '@/lib/types';
 import { FarmScene } from './farm-scene';
 import { useForms } from './forms';
 import { Account } from './account';
-import { cropTile, portrait } from './pics';
+import { cropTile, Ring } from './pics';
 import { Logo } from './shell';
 import { Button, Choice, Sheet } from './ui';
 
-const HERD: { species: Species; breed?: string }[] = [{ species: 'cattle', breed: 'Ankole' }, { species: 'goat' }, { species: 'cattle' }, { species: 'chicken' }, { species: 'pig' }];
+/** Where each name hangs over the herd photograph, in percent. */
+const TAGS = [['Mugisha', 17, 19], ['Nakato', 62, 20], ['Kato', 3, 34]] as const;
 const wrap = 'mx-auto w-full max-w-6xl px-5 sm:px-8';
 /* eslint-disable @next/next/no-img-element */
 
@@ -29,15 +30,16 @@ export function Welcome() {
   const { today, farm, demo } = useFarm();
   const forms = useForms();
   const router = useRouter();
-  const [account, setAccount] = useState(false);
+  const [account, setAccount] = useState(false), [credits, setCredits] = useState(false);
   const art = useMemo(() => demoRows(today), [today]);
   const facts = useMemo(() => {
     const months = Array.from({ length: 6 }, (_, i) => { const x = new Date(`${today.slice(0, 7)}-15T12:00:00`); x.setMonth(x.getMonth() - 5 + i); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; });
+    const matooke = art.crops.find((c) => c.crop === 'Matooke');
     const beans = art.crops.find((c) => c.crop === 'Beans' && c.status === 'growing');
     return {
       milk: Math.round(sum(producePerDay(art.animals, art.produce, 'milk', lastDays(7, addDays(today, -1))))),
       profit: moneyIn(art.money, addDays(today, -180), today).profit,
-      beans: beans, days: beans?.harvest_on ? daysBetween(today, beans.harvest_on) : 0,
+      matooke, beans, days: beans?.harvest_on ? daysBetween(today, beans.harvest_on) : 0,
       held: art.animals.map((a) => ({ a, until: heldUntil(a.id, art.health, today, 'milk') })).find((x) => x.until),
       bars: moneyByMonth(art.money, months),
     };
@@ -94,9 +96,14 @@ export function Welcome() {
       </section>
 
       <section className={`${wrap} grid gap-4 pb-20 lg:grid-cols-6 lg:pb-28`}>
-        <article className={`${card} min-h-[400px] bg-linear-to-b from-[#1b6a49] to-[#0b3425] text-white lg:col-span-4`}>
+        <article className={`${card} bg-[#0b3425] bg-[radial-gradient(ellipse_75%_55%_at_50%_82%,#2c8a60,#176043_45%,#0b3425)] text-white sm:min-h-[580px] lg:col-span-4`}>
           <Head title={t('Every animal, by name')} text={t('Its tag, mother, calves, weight, treatments and milk. Tap Nakato and see her whole life on the farm.')} />
-          <div className="mt-auto -mb-2 flex items-end justify-between gap-1 pt-8" aria-hidden>{HERD.map((a, i) => <img key={i} src={portrait(a)} alt="" className={`min-w-0 flex-1 object-contain ${i === 3 ? 'max-w-[13%]' : ''} ${i > 2 ? 'hidden sm:block' : ''}`} />)}</div>
+          <div className="relative -mx-5 mt-auto -mb-4 pt-6 sm:-mx-4 sm:-mb-5 sm:pt-0" aria-hidden>
+            <div className="relative">
+              <img src={asset('views/herd.webp')} width={2000} height={1010} alt="" loading="lazy" className="h-auto w-full" />
+              {TAGS.map(([name, x, y]) => { const a = art.animals.find((k) => k.name === name); return a && <span key={name} className="absolute hidden items-center gap-1.5 rounded-lg bg-sun px-2.5 py-1 text-[15px] font-bold text-onsun shadow-lg sm:flex" style={{ left: `${x}%`, top: `${y}%` }}><span className="size-2 rounded-full bg-[#0b3425]" />{name}<span className="num font-medium opacity-75">{a.tag}</span></span>; })}
+            </div>
+          </div>
         </article>
         <article className={`${card} min-h-[400px] bg-[#b23a1e] text-white lg:col-span-2`}>
           <Head title={t('Never sell milk too soon')} text={t('Record a treatment and Shamba Pro counts the safe days for you.')} />
@@ -108,8 +115,10 @@ export function Welcome() {
           <p className="mt-3 flex gap-5 text-[15px] font-semibold"><span className="flex items-center gap-2"><span className="size-3 rounded-sm bg-[#0e3b2b]" />{t('Money in')}</span><span className="flex items-center gap-2"><span className="size-3 rounded-sm bg-[#0e3b2b]/30" />{t('Money out')}</span></p>
         </article>
         <article className={`${card} min-h-[400px] text-white lg:col-span-3`}>
-          <img src={asset('views/matooke.webp')} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /><div className="absolute inset-0 bg-linear-to-b from-[#04140d]/85 via-[#04140d]/35 to-transparent" />
-          <div className="relative"><Head title={t('Watch your fields grow in 3D')} text={t('Each plot is drawn at the stage its crop has reached today, with the days left to harvest.')} /></div>
+          <img src={asset('views/plantation.webp')} alt="" loading="lazy" className="absolute inset-0 size-full object-cover object-[62%_50%]" /><div className="absolute inset-0 bg-linear-to-b from-[#04140d]/90 via-[#04140d]/50 via-45% to-[#04140d]/20" />
+          <div className="relative"><Head title={t('Watch every field grow')} text={t('Open your farm in 3D and see each plot at the stage its crop has reached today.')} /></div>
+          {facts.matooke?.harvest_on && <div className="glass relative mt-auto flex items-center gap-4 rounded-2xl p-3 pr-5"><Ring value={growth(facts.matooke, today) ?? 0} size={62} width={6}><span className="num text-[15px] font-bold">{Math.round((growth(facts.matooke, today) ?? 0) * 100)}%</span></Ring>
+            <p className="min-w-0"><span className="block font-display text-[21px] leading-tight font-bold">{t('Matooke')}</span><span>{t('Harvest')} {t('in {n} days', { n: daysBetween(today, facts.matooke.harvest_on) })}</span></p></div>}
         </article>
         <article className={`${card} bg-panel lift lg:col-span-6`}>
           <div className="grid items-center gap-8 lg:grid-cols-2">
@@ -147,10 +156,14 @@ export function Welcome() {
         <div className={`${wrap} pb-10`}>
           <h2 className="max-w-2xl text-[42px] leading-none font-bold tracking-tight sm:text-[64px]">{t('Your farm works hard. Let your records work too.')}</h2>
           <div className="mt-8">{ways}</div>
-          <footer className="mt-14 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-white/20 pt-6 text-[15px] text-white/85"><span className="flex items-center gap-2.5"><Logo size={28} />Shamba Pro · {t('By Dr. Bulayimu Group')}</span><span className="flex items-center gap-2"><Check size={17} />{t('Your records stay on your device unless you choose to share them')}</span></footer>
+          <footer className="mt-14 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-white/20 pt-6 text-[15px] text-white/85"><span className="flex items-center gap-2.5"><Logo size={28} />Shamba Pro · {t('By Dr. Bulayimu Group')}</span><span className="flex items-center gap-2"><Check size={17} />{t('Your records stay on your device unless you choose to share them')}</span><button type="button" onClick={() => setCredits(true)} className="min-h-11 underline underline-offset-4">{t('Photo credits')}</button></footer>
         </div>
       </section>
       {account && <Sheet title={t('Sign in')} onClose={() => setAccount(false)}><Account /></Sheet>}
+      {credits && <Sheet title={t('Photo credits')} onClose={() => setCredits(false)}>
+        <ul className="divide-y divide-line">{PHOTOS.map((p) => <li key={p.from} className="py-3"><a href={p.from} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">{p.what}</a> <span className="text-mute">{p.by}</span></li>)}</ul>
+        <p className="mt-4 text-[15px] text-mute"><a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer" className="underline underline-offset-4">CC BY 2.0</a>. {t('The animals were cut out of their photographs, and some were recoloured or mirrored.')}</p>
+      </Sheet>}
     </div>
   );
 }

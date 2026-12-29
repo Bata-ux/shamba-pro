@@ -11,6 +11,25 @@ import { EarTag } from './ui';
 const box = 'grid shrink-0 place-items-center overflow-hidden rounded-2xl';
 
 export const portrait = (a: Pick<Animal, 'species' | 'breed'>) => asset(`animals/${modelOf({ species: a.species, breed: a.breed ?? undefined })}.webp`);
+/** How tall each photograph stands beside the others, in percent. */
+const TALL: Record<string, number> = { ankole: 100, cattle: 80, goat: 74, boer: 88, sheep: 76, chicken: 66, turkey: 74, rabbit: 44 };
+/** The farm's animals side by side, one of each kind, standing on the same ground. */
+export function Livestock({ kinds }: { kinds: { animal: Animal; label: string; count: number }[] }) {
+  return (
+    <span className="mt-auto flex items-end gap-2 sm:gap-3">
+      {kinds.map(({ animal, label, count }) => (
+        <span key={animal.species} className="min-w-0 text-center" style={{ flex: animal.species === 'cattle' ? 1.75 : 1 }}>
+          <span className="relative flex h-32 items-end justify-center sm:h-36">
+            <span className="absolute inset-x-[8%] -bottom-1 h-3 rounded-[50%] bg-[#0b3425]/45 blur-[5px]" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={portrait(animal)} alt="" className="relative max-w-full object-contain object-bottom" style={{ height: `${TALL[modelOf({ species: animal.species, breed: animal.breed ?? undefined })]}%` }} />
+          </span>
+          <span className="mt-2.5 block text-[15px] leading-tight"><b className="num block font-display text-[21px] leading-tight">{count.toLocaleString('en-GB')}</b><span className="opacity-85">{label}</span></span>
+        </span>
+      ))}
+    </span>
+  );
+}
 export const cropTile = (crop: Crop, today: Day) =>
   asset(`tiles/${(CROPS[crop.crop] ? crop.crop : 'Other').toLowerCase().replaceAll(' ', '-')}${(growth(crop, today) ?? 1) < 0.45 ? '-young' : ''}.webp`);
 

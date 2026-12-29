@@ -4,8 +4,8 @@ export const SPECIES: Record<Species, { label: string; carries?: number; gives?:
   cattle: { label: 'Cattle', carries: 283, gives: 'milk', colour: '#f6c945' },
   goat: { label: 'Goat', carries: 150, gives: 'milk', colour: '#f0a35b' },
   sheep: { label: 'Sheep', carries: 147, colour: '#d9dccf' },
-  pig: { label: 'Pig', carries: 114, colour: '#f1a9a0' },
   chicken: { label: 'Chicken', gives: 'eggs', flock: true, colour: '#e87a4d' },
+  turkey: { label: 'Turkey', gives: 'eggs', flock: true, colour: '#8d9bd6' },
   rabbit: { label: 'Rabbit', carries: 31, colour: '#c5b299' },
   other: { label: 'Other', colour: '#a9c1b4' },
 };

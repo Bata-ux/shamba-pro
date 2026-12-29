@@ -29,5 +29,6 @@ export function layout(sizes: number[], w: number, h: number): Box[] {
   return out;
 }
 
-/** Which sculpted animal stands for this one. */
-export const modelOf = (a: { species: Species; breed?: string }) => (a.species === 'cattle' && /ankole|nkole|longhorn|sanga/i.test(a.breed ?? '') ? 'ankole' : a.species);
+/** Which model and photograph stand for this one. */
+export const modelOf = (a: { species: Species; breed?: string }) =>
+  a.species === 'cattle' && /ankole|nkole|longhorn|sanga/i.test(a.breed ?? '') ? 'ankole' : a.species === 'goat' && /boer/i.test(a.breed ?? '') ? 'boer' : a.species;

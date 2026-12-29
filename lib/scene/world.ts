@@ -91,7 +91,7 @@ export function unpack(a: Packed) {
   g.setIndex(new BufferAttribute(new Uint16Array(raw(a.i).buffer), 1)); g.computeVertexNormals();
   return g;
 }
-const sizeOf: Partial<Record<Species, number>> = { cattle: 1.55, goat: 1.6, sheep: 1.6, pig: 1.6, chicken: 1.9, rabbit: 1.9 };
+const sizeOf: Partial<Record<Species, number>> = { cattle: 1.55, goat: 1.6, sheep: 1.6, chicken: 1.9, turkey: 1.9, rabbit: 1.9 };
 
 const height = (x: number, z: number, clear: number) => {
   const d = Math.max(0, Math.hypot(x, z * 1.1) - clear), rise = Math.min(1, d / 260);
@@ -231,7 +231,7 @@ export class World {
           spots.push([ax, az]);
           const key = big && !solo && pr() < 0.6 ? `${name}-graze` : name;
           const list = beasts.get(key) ?? []; beasts.set(key, list);
-          list.push(M(ax, 0.1, az, solo ? 0.15 : pr() * 6.3, (sizeOf[a.species] ?? 1.5) * (solo ? (big ? 1 : a.species === 'chicken' || a.species === 'rabbit' ? 3 : 1.7) : big ? 1.25 : 1.6) * (0.94 + pr() * 0.12)));
+          list.push(M(ax, 0.1, az, solo ? 0.15 : pr() * 6.3, (sizeOf[a.species] ?? 1.5) * (solo ? (big ? 1 : a.species === 'turkey' ? 2.2 : a.species === 'chicken' || a.species === 'rabbit' ? 3 : 1.7) : big ? 1.25 : 1.6) * (0.94 + pr() * 0.12)));
         });
         return;
       }

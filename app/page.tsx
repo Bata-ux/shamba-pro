@@ -9,7 +9,7 @@ import { addDays, daysBetween, lastDays } from '@/lib/dates';
 import { SPECIES } from '@/lib/options';
 import { FarmScene } from '@/components/farm-scene';
 import { Attention } from '@/components/attention';
-import { cropTile, portrait, Ring } from '@/components/pics';
+import { cropTile, Livestock, Ring } from '@/components/pics';
 import { Columns } from '@/components/charts';
 import { useForms } from '@/components/forms';
 import { TaskRow } from '@/components/task-row';
@@ -42,11 +42,11 @@ export default function Today() {
   const change = trend(producePerDay(d.animals, d.produce, 'milk', lastDays(14, addDays(today, -1))));
   const hour = new Date().getHours();
   const hello = hour < 12 ? t('Good morning') : hour < 17 ? t('Good afternoon') : t('Good evening');
-  const faces = Object.keys(SPECIES).flatMap((k) => (k === 'other' ? [] : active.filter((a) => a.species === k).slice(0, 1))).slice(0, 4);
   const done = due.filter((x) => x.done_on).length;
   const growing = d.crops.filter((c) => c.status === 'growing').sort((a, b) => (a.harvest_on ?? '9').localeCompare(b.harvest_on ?? '9')).slice(0, 4);
   const isNew = !d.animals.length && !d.plots.length && !d.items.length;
-  const kinds = Object.entries(SPECIES).map(([k, s]) => [t(s.label), sum(active.filter((a) => a.species === k).map((a) => a.count))] as const).filter(([, n]) => n);
+  const kinds = Object.entries(SPECIES).flatMap(([k, s]) => { const of = active.filter((a) => a.species === k); return of.length ? [{ animal: of[0], label: t(s.label), count: sum(of.map((a) => a.count)) }] : []; });
+  const shown = kinds.filter((k) => k.animal.species !== 'other').slice(0, 5), rest = kinds.filter((k) => !shown.includes(k));
 
   return (
     <>
@@ -70,15 +70,13 @@ export default function Today() {
       </div>
 
       <div className="mx-auto max-w-6xl space-y-10 px-4 pb-8 sm:px-8">
-        <div className="relative z-10 -mt-16 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-          <Tile href="/animals" label={t('Animals')} value={sum(active.map((a) => a.count)).toLocaleString('en-GB')} note={kinds.slice(0, 3).map(([k, n]) => `${k} ${n}`).join(' · ')} className="bg-panel">
-            <span className="mt-3 flex h-14 items-end sm:h-16" aria-hidden>
-              {faces.map((a) => <img key={a.species} src={portrait(a)} alt="" className="-mr-1 h-full min-w-0 object-contain" /> /* eslint-disable-line @next/next/no-img-element */)}
-            </span>
+        <div className="relative z-10 -mt-16 grid grid-cols-2 gap-3 lg:grid-cols-[2.1fr_1fr_1fr_1.25fr] lg:gap-4">
+          <Tile href="/animals" label={t('Animals')} value={sum(active.map((a) => a.count)).toLocaleString('en-GB')} note={rest.map((k) => `${k.label} ${k.count}`).join(' · ')} className="col-span-2 bg-linear-to-b from-[#dceff5] via-[#dff0d8] via-55% to-[#9fcf83] !text-[#10261c] lg:col-span-1">
+            {shown.length > 0 && <Livestock kinds={shown} />}
           </Tile>
           <Tile href="/produce" label={t('Milk today')} value={`${milk[13].toLocaleString('en-GB')} L`} note={t('Yesterday: {n} L', { n: milk[12] })} spark={milk.slice(0, 13)} className="bg-leafsoft" />
           <Tile href="/produce" label={t('Eggs today')} value={eggs[13].toLocaleString('en-GB')} note={t('Yesterday: {n}', { n: eggs[12] })} spark={eggs.slice(0, 13)} className="bg-sun !text-onsun" />
-          <Tile href="/money" label={t('Profit this month')} value={money(month.profit, true)} className="bg-linear-to-br from-[#176043] to-[#0b3425] !text-[#f3f8ef]">
+          <Tile href="/money" label={t('Profit this month')} value={money(month.profit, true)} className="col-span-2 lg:col-span-1 bg-linear-to-br from-[#176043] to-[#0b3425] !text-[#f3f8ef]">
             <span className="mt-auto block space-y-2 pt-4 text-[14px]">
               {([['Money in', month.income, 'bg-[#8fe06a]'], ['Money out', month.expense, 'bg-[#ffb199]']] as const).map(([k, n, c]) => (
                 <span key={k} className="block"><span className="flex flex-wrap justify-between gap-x-2"><span>{t(k)}</span><span className="num font-semibold">{money(n, true)}</span></span>

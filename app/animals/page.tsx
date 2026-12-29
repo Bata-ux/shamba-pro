@@ -24,7 +24,7 @@ export default function Animals() {
   return (
     <Page title={t('Animals')} sub={t('{n} on the farm', { n: sum(active.map((a) => a.count)) })} actions={<Button onClick={() => forms.animal()}>{t('Add an animal')}</Button>}>
       {!d.animals.length ? (
-        <Empty title={t('No animals yet')} text={t('Add each cow, goat or pig by name and tag, or a whole flock at once.')}><Button onClick={() => forms.animal()}>{t('Add an animal')}</Button></Empty>
+        <Empty title={t('No animals yet')} text={t('Add each cow, goat or sheep by name and tag, or a whole flock at once.')}><Button onClick={() => forms.animal()}>{t('Add an animal')}</Button></Empty>
       ) : (
         <>
           <div className="mb-5 flex flex-wrap items-center gap-3">

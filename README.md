@@ -48,6 +48,8 @@ Stock levels are never stored. They are the sum of what came in and went out, so
 
 The ground photographs come from [Poly Haven](https://polyhaven.com) and are free to use (CC0).
 
+The photographs of animals and the banana field are used under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). The animals were cut out, and some were recoloured or mirrored: [Friesian cow](https://www.flickr.com/photos/usdagov/16802162424) by U.S. Department of Agriculture, [Ankole bull](https://www.flickr.com/photos/richmal/9368120676) by Richard Allen, [Boer goat](https://www.flickr.com/photos/38446022@N00/2317104840) by floodllama, [goat](https://www.flickr.com/photos/30793552@N04/8678051139) by theNerdPatrol, [sheep](https://www.flickr.com/photos/xlibber/3274512265) by xlibber, [hen](https://www.flickr.com/photos/danpappo/15025067126) by Dan Pappo, [turkey](https://www.flickr.com/photos/foxtree1/17344237212) by Tim Schofield, [rabbit](https://www.flickr.com/photos/luagh45/6423077173) by luagh45, [banana field](https://www.flickr.com/photos/rhinman/3757155609) by Rachel Hinman. The main page lists them too, from `lib/photos.ts`.
+
 Avenir Next is a licensed font, so its files are not in this repository. Devices that have it show it; others get Nunito Sans.
 
 Detail pages use `?id=` rather than a path, so the whole interface can be wrapped as a phone app later.

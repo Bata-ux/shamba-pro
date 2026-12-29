@@ -3,7 +3,7 @@ import { useFarm } from '@/lib/farm';
 import { useT } from '@/lib/i18n';
 import { growth, round, sum } from '@/lib/calc';
 import { useForms } from '@/components/forms';
-import { FarmMap } from '@/components/farm-map';
+import { FarmScene } from '@/components/farm-scene';
 import { Button, Empty, List, Page, Pill, Row, Section } from '@/components/ui';
 
 export default function Crops() {
@@ -17,7 +17,7 @@ export default function Crops() {
       actions={<>{plots.some((p) => p.use === 'crops') && <Button onClick={() => forms.crop()}>{t('Plant a crop')}</Button>}<Button look={plots.length ? 'plain' : 'main'} onClick={() => forms.plot()}>{t('Add a plot')}</Button></>}>
       {!plots.length ? <Empty title={t('No plots yet')} text={t('Add each garden, field and paddock with its size. Then record what you plant in it.')}><Button onClick={() => forms.plot()}>{t('Add a plot')}</Button></Empty> : (
         <div className="space-y-10">
-          <FarmMap d={d} today={today} className="h-72 rounded-2xl" />
+          <FarmScene d={d} today={today} headroom={0.16} className="lift h-[400px] rounded-3xl lg:h-[480px]" />
           <div className="grid gap-8 lg:grid-cols-2">
             {plots.map((p) => {
               const crops = d.crops.filter((c) => c.plot_id === p.id && c.status === 'growing');

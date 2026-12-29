@@ -4,7 +4,7 @@ import { demoRows, loadDemo } from '@/lib/demo';
 import { cloudReady } from '@/lib/cloud';
 import { useFarm } from '@/lib/farm';
 import { LANGS, useT } from '@/lib/i18n';
-import { FarmMap } from './farm-map';
+import { FarmScene } from './farm-scene';
 import { useForms } from './forms';
 import { Account } from './account';
 import { Logo } from './shell';
@@ -18,7 +18,7 @@ export function Welcome() {
   const art = useMemo(() => demoRows(today), [today]);
   return (
     <div className="flex min-h-dvh flex-col bg-deep text-ondeep lg:flex-row">
-      <FarmMap d={art} today={today} still className="h-[27dvh] lg:order-2 lg:h-auto lg:flex-1" />
+      <FarmScene d={art} today={today} still headroom={0.2} className="h-[32dvh] lg:order-2 lg:h-auto lg:flex-1" />
       <main className="flex flex-1 flex-col justify-between gap-8 px-6 py-7 sm:px-12 lg:max-w-[34rem] lg:py-12">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4"><div className="flex items-center gap-3"><Logo size={42} /><span className="font-display text-2xl font-bold">Shamba Pro</span></div>
           <div className="text-ink"><Choice label={t('Language')} value={lang} onChange={setLang} options={LANGS} /></div></div>

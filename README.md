@@ -38,9 +38,14 @@ Import the repository at https://vercel.com/new and add the variables above. Any
 | `lib/cloud.ts` | Sync. The newest edit of a record wins. |
 | `lib/lang/` | Translations. The English phrase is the key. |
 | `components/forms.tsx` | Every form. |
-| `components/farm-map.tsx` | The map: each plot drawn to size, by crop and growth. |
+| `lib/scene/` | The 3D farm. `plants.ts` grows every crop, `world.ts` lays out the land and sets the light by the time of day. |
+| `components/farm-scene.tsx` | Shows the 3D farm, a single field or a single animal, and falls back to the simple map. |
+| `components/farm-map.tsx` | The simple map: each plot drawn to size with an aerial picture of its crop. |
+| `scripts/` | Makes the animal models (`animals.py`) and the aerial pictures (`tiles.ts`) in `public/farm`. |
 | `public/sw.js` | Keeps the app available offline. |
 
 Stock levels are never stored. They are the sum of what came in and went out, so two phones can record at once without losing anything.
+
+The ground photographs come from [Poly Haven](https://polyhaven.com) and are free to use (CC0).
 
 Detail pages use `?id=` rather than a path, so the whole interface can be wrapped as a phone app later.

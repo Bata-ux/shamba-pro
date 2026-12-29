@@ -90,7 +90,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="lg:pl-64">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-sun focus:px-4 focus:py-2 focus:text-onsun">{t('Skip to content')}</a>
-      <aside className="noprint fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto bg-deep p-4 text-ondeep lg:flex">
+      <aside className="noprint fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto bg-linear-to-b from-deep to-[#071f16] p-4 text-ondeep lg:flex">
         <Link href="/" className="mb-6 flex items-center gap-3 px-2 pt-2">
           <Logo /><span className="min-w-0"><span className="block font-display text-xl leading-tight font-bold">Shamba Pro</span><span className="block truncate text-[14px] text-ondeep/70">{farm.name}</span></span>
         </Link>
@@ -106,15 +106,15 @@ export function Shell({ children }: { children: ReactNode }) {
         <SyncBadge />
       </aside>
       {demo && (
-        <div className="noprint flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-sun px-4 py-2 text-center text-[15px] font-semibold text-onsun">
-          {t('Sample farm: nothing here is real.')} <Link href="/settings#start" className="py-1 underline underline-offset-4">{t('Set up my farm')}</Link>
+        <div className="noprint flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-[#06120c] px-4 py-1.5 text-center text-[14px] font-semibold text-white/85">
+          {t('Sample farm: nothing here is real.')} <Link href="/settings#start" className="py-1 text-sun underline underline-offset-4">{t('Set up my farm')}</Link>
         </div>
       )}
-      <main id="main" className="min-h-dvh pb-24 lg:pb-0">{children}</main>
-      <nav aria-label={t('Main')} className="noprint fixed inset-x-0 bottom-0 z-30 flex items-stretch bg-deep px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <main id="main" className="min-h-dvh pb-32 lg:pb-0">{children}</main>
+      <nav aria-label={t('Main')} className="noprint fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-stretch rounded-[1.75rem] border border-white/15 bg-[#0b2f22]/90 px-1 text-ondeep shadow-[0_16px_40px_-12px_rgb(0_0_0/.5)] backdrop-blur-xl lg:hidden">
         {tab(NAV[0])}{tab(NAV[1])}
         <div className="flex flex-1 justify-center">
-          <button type="button" onClick={() => setSheet('add')} aria-label={t('Add a record')} className="-mt-5 grid size-16 place-items-center rounded-full border-4 border-bg bg-sun text-onsun"><Plus size={30} strokeWidth={2.5} /></button>
+          <button type="button" onClick={() => setSheet('add')} aria-label={t('Add a record')} className="my-1.5 grid size-13 place-items-center rounded-full bg-sun text-onsun shadow-[0_6px_18px_-4px_rgb(255_201_40/.6)] transition active:scale-95"><Plus size={30} strokeWidth={2.5} /></button>
         </div>
         {tab(NAV[4])}
         <button type="button" onClick={() => setSheet('more')} className="flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-[13px] font-semibold text-ondeep/70"><Menu size={23} />{t('More')}</button>

@@ -9,6 +9,7 @@ import { ageParts, heldUntil, round, sum, totalOf } from '@/lib/calc';
 import { daysBetween, lastDays } from '@/lib/dates';
 import { SPECIES } from '@/lib/options';
 import { useForms, useRemove } from '@/components/forms';
+import { AnimalScene } from '@/components/farm-scene';
 import { Gone, withId } from '@/components/view';
 import { Columns } from '@/components/charts';
 import { Button, ButtonLink, EarTag, Figure, List, Page, Pill, Row, Section } from '@/components/ui';
@@ -42,7 +43,7 @@ export default withId(function AnimalView({ id }) {
   const young = d.animals.filter((x) => x.mother_id === id);
   const unit = s.gives === 'eggs' ? '' : ' L';
   return (
-    <Page back="/animals"
+    <Page back="/animals" stage={here && a.species !== 'other' && <AnimalScene animal={a} className="lift h-[260px] rounded-3xl sm:h-[360px]" />}
       title={<span className="flex items-center gap-4"><EarTag animal={a} size={64} /><span className="min-w-0 break-words">{a.name}{a.count > 1 && ` × ${a.count}`}</span></span>}
       sub={[a.breed, t(s.label), a.sex && t(a.sex === 'female' ? 'Female' : 'Male'), a.place].filter(Boolean).join(' · ')}
       actions={here ? <><Button onClick={() => forms.health(id)}>{t('Record health care')}</Button><Button look="plain" onClick={() => forms.weight(id)}>{t('Weigh')}</Button><Button look="plain" onClick={() => forms.animal(a)}>{t('Edit')}</Button></>

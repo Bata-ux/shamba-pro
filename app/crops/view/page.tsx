@@ -6,6 +6,7 @@ import { patch } from '@/lib/db';
 import { growth, round, sum } from '@/lib/calc';
 import { daysBetween } from '@/lib/dates';
 import { useForms, useRemove } from '@/components/forms';
+import { CropScene } from '@/components/farm-scene';
 import { Gone, withId } from '@/components/view';
 import { Button, Figure, List, Page, Pill, Row, Section } from '@/components/ui';
 
@@ -26,7 +27,7 @@ export default withId(function CropView({ id }) {
   const open = c.status === 'growing';
   const left = c.harvest_on ? daysBetween(today, c.harvest_on) : null;
   return (
-    <Page back="/crops" title={t(c.crop)} sub={[plot?.name, c.variety].filter(Boolean).join(' · ')}
+    <Page back="/crops" stage={open && <CropScene crop={c} d={d} today={today} className="lift h-[250px] rounded-3xl sm:h-[360px]">{g !== null && <div className="glass absolute bottom-4 left-4 rounded-2xl px-4 py-2.5 text-white"><span className="num font-display text-2xl font-bold">{Math.round(g * 100)}%</span> <span className="text-[15px] text-white/85">{left! > 0 ? `${t('Harvest')} ${t('in {n} days', { n: left! })}` : t('Ready')}</span></div>}</CropScene>} title={t(c.crop)} sub={[plot?.name, c.variety].filter(Boolean).join(' · ')}
       actions={open ? <><Button onClick={() => forms.fieldwork(id, undefined, 'Harvest')}>{t('Record harvest')}</Button><Button look="plain" onClick={() => forms.fieldwork(id)}>{t('Record field work')}</Button><Button look="plain" onClick={() => forms.crop(c.plot_id, c)}>{t('Edit')}</Button></> : <Pill>{c.status === 'failed' ? t('Failed') : t('Finished')}</Pill>}>
       <div className="space-y-10">
         {open && g !== null && (

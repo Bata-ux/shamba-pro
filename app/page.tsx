@@ -1,13 +1,13 @@
 'use client';
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { ChevronRight, CircleAlert, Clock } from 'lucide-react';
+import { ChevronRight, CircleAlert, Clock, Plus } from 'lucide-react';
 import { useFarm } from '@/lib/farm';
 import { useT } from '@/lib/i18n';
 import { alerts, moneyIn, producePerDay, sum, trend } from '@/lib/calc';
 import { addDays, lastDays } from '@/lib/dates';
 import { SPECIES } from '@/lib/options';
-import { FarmMap } from '@/components/farm-map';
+import { FarmScene } from '@/components/farm-scene';
 import { Columns } from '@/components/charts';
 import { useForms } from '@/components/forms';
 import { TaskRow } from '@/components/task-row';
@@ -32,28 +32,30 @@ export default function Today() {
 
   return (
     <>
-      <div className="bg-deep text-ondeep">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-x-8 gap-y-4 px-4 pt-7 pb-5 sm:px-8 sm:pt-9">
-          <div className="min-w-0">
-            <p className="text-ondeep/75">{date(today, 'full')}</p>
-            <h1 className="mt-1 text-[34px] font-bold tracking-tight sm:text-[46px]">{hello}{farm?.owner ? `, ${farm.owner.split(' ')[0]}` : ''}</h1>
-          </div>
-          <Button look="plain" small className="!border-ondeep/35 !bg-transparent hover:!bg-deep2" onClick={() => forms.plot()}>{t('Add a plot')}</Button>
-        </div>
-        {d.plots.length ? <FarmMap d={d} today={today} className="h-[330px] sm:h-[400px]" /> : (
-          <div className="border-t border-white/10 px-4 py-12 text-center sm:px-8">
+      <div className="relative bg-deep text-ondeep">
+        {d.plots.length ? <FarmScene d={d} today={today} headroom={0.3} foot={64} controls="bottom-20 lg:bottom-24" className="h-[max(500px,70dvh)] lg:h-[max(560px,82dvh)]" /> : (
+          <div className="px-4 pt-40 pb-32 text-center sm:px-8">
             <h2 className="text-2xl font-bold">{t('Your farm map starts here')}</h2>
             <p className="mx-auto mt-2 max-w-md text-ondeep/80">{t('Add your plots and paddocks with their size, and they appear here as seen from above, growing with your crops.')}</p>
             <Button look="sun" className="mt-5" onClick={() => forms.plot()}>{t('Add a plot')}</Button>
           </div>
         )}
+        <div className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-[#04140d]/70 via-[#04140d]/25 to-transparent pb-12">
+          <div className="mx-auto flex max-w-6xl items-start justify-between gap-4 px-4 pt-6 sm:px-8 sm:pt-9">
+            <div className="min-w-0">
+              <p className="text-white/85">{date(today, 'full')}</p>
+              <h1 className="mt-0.5 text-[34px] font-bold tracking-tight text-white sm:text-[52px]">{hello}{farm?.owner ? `, ${farm.owner.split(' ')[0]}` : ''}</h1>
+            </div>
+            {d.plots.length > 0 && <button type="button" className="glass pointer-events-auto mt-1 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold text-white hover:bg-black/60" onClick={() => forms.plot()}><Plus size={18} />{t('Add a plot')}</button>}
+          </div>
+        </div>
       </div>
 
-      <div className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-8">
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-4">
+      <div className="mx-auto max-w-6xl space-y-10 px-4 pb-8 sm:px-8">
+        <dl className="lift relative z-10 -mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-line bg-line lg:grid-cols-4 [&>div]:bg-panel [&>div]:p-4 sm:[&>div]:p-6">
           <Figure label={t('Animals')} value={sum(active.map((a) => a.count)).toLocaleString('en-GB')} note={kinds.slice(0, 3).map(([k, n]) => `${k} ${n}`).join(' · ')} />
-          <Figure label={t('Milk today')} value={`${milk[13].toLocaleString('en-GB')} L`} note={t('Yesterday: {n} L', { n: milk[12] })} />
-          <Figure label={t('Eggs today')} value={eggs[13].toLocaleString('en-GB')} note={t('Yesterday: {n}', { n: eggs[12] })} />
+          <Figure label={t('Milk today')} value={`${milk[13].toLocaleString('en-GB')} L`} note={t('Yesterday: {n} L', { n: milk[12] })} spark={milk.slice(0, 13)} />
+          <Figure label={t('Eggs today')} value={eggs[13].toLocaleString('en-GB')} note={t('Yesterday: {n}', { n: eggs[12] })} spark={eggs.slice(0, 13)} />
           <Figure label={t('Profit this month')} value={money(month.profit, true)} tone={month.profit < 0 ? 'bad' : undefined} note={t('In {a}, out {b}', { a: money(month.income, true), b: money(month.expense, true) })} />
         </dl>
 

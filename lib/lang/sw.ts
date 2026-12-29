@@ -499,4 +499,10 @@ export const sw: Record<string, string> = {
   "Back": "Rudi",
   "Close": "Funga",
   "Undo": "Tendua",
+  "From above": "Kutoka juu",
+  "In 3D": "Kwa 3D",
+  "Closer": "Karibu",
+  "Farther": "Mbali",
+  "Farm pictures": "Picha za shamba",
+  "Simple, saves battery": "Rahisi, huokoa betri",
 };

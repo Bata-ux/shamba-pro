@@ -499,4 +499,10 @@ export const lg: Record<string, string> = {
   "Back": "Emabega",
   "Close": "Ggalawo",
   "Undo": "Kizzeewo",
+  "From above": "Okuva waggulu",
+  "In 3D": "Mu 3D",
+  "Closer": "Sembeza",
+  "Farther": "Ggyayo",
+  "Farm pictures": "Ebifaananyi bya faamu",
+  "Simple, saves battery": "Byangu, bikekkereza bbaatule",
 };

@@ -17,7 +17,7 @@ const LOOK = {
 };
 type Look = keyof typeof LOOK;
 const btn = (look: Look, small?: boolean) =>
-  cx('inline-flex items-center justify-center gap-2 rounded-full font-semibold transition disabled:opacity-50', small ? 'min-h-10 px-4 text-[15px]' : 'min-h-12 px-5', LOOK[look]);
+  cx('inline-flex items-center justify-center gap-2 rounded-full font-semibold transition active:scale-[.97] disabled:opacity-50', small ? 'min-h-10 px-4 text-[15px]' : 'min-h-12 px-5', LOOK[look]);
 
 export function Button({ look = 'main', small, className, ...p }: ComponentProps<'button'> & { look?: Look; small?: boolean }) {
   return <button type="button" className={cx(btn(look, small), className)} {...p} />;
@@ -26,7 +26,7 @@ export function ButtonLink({ look = 'main', small, className, ...p }: ComponentP
   return <Link className={cx(btn(look, small), className)} {...p} />;
 }
 
-export function Page({ title, sub, back, actions, children }: { title: ReactNode; sub?: ReactNode; back?: string; actions?: ReactNode; children: ReactNode }) {
+export function Page({ title, sub, back, actions, stage, children }: { title: ReactNode; sub?: ReactNode; back?: string; actions?: ReactNode; stage?: ReactNode; children: ReactNode }) {
   const { t } = useT();
   return (
     <div className="mx-auto max-w-6xl px-4 pt-6 pb-10 sm:px-8 sm:pt-9">
@@ -35,6 +35,7 @@ export function Page({ title, sub, back, actions, children }: { title: ReactNode
           <ArrowLeft size={18} /> {t('Back')}
         </Link>
       )}
+      {stage && <div className="noprint mb-7">{stage}</div>}
       <header className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           <h1 className="text-[34px] font-bold tracking-tight sm:text-[42px]">{title}</h1>
@@ -60,7 +61,7 @@ export function Section({ title, action, children, className }: { title: ReactNo
 }
 
 export const List = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <ul className={cx('divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel', className)}>{children}</ul>
+  <ul className={cx('divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel lift', className)}>{children}</ul>
 );
 export function Row({ href, onClick, lead, title, sub, end, endSub }: {
   href?: string; onClick?: () => void; lead?: ReactNode; title: ReactNode; sub?: ReactNode; end?: ReactNode; endSub?: ReactNode;
@@ -106,9 +107,20 @@ export function Empty({ title, text, children }: { title: string; text: string; 
   );
 }
 
-export function Figure({ label, value, note, tone }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'bad' }) {
+/** The recent days as a small line, for the shape only: the numbers are beside it. */
+function Spark({ values }: { values: number[] }) {
+  const lo = Math.min(...values), hi = Math.max(...values), at = values.map((v, i) => `${((i / (values.length - 1)) * 100).toFixed(1)},${(28 - ((v - lo) / (hi - lo || 1)) * 24).toFixed(1)}`);
+  if (hi === lo) return null;
   return (
-    <div className="min-w-0">
+    <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-9 w-full text-leaf" aria-hidden>
+      <polygon points={`0,32 ${at.join(' ')} 100,32`} fill="currentColor" opacity=".1" /><polyline points={at.join(' ')} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" opacity=".55" />
+    </svg>
+  );
+}
+export function Figure({ label, value, note, tone, spark }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'bad'; spark?: number[] }) {
+  return (
+    <div className={cx('relative min-w-0', spark && '!pb-11')}>
+      {spark && <dd className="contents"><Spark values={spark} /></dd>}
       <dt className="text-[15px] text-mute">{label}</dt>
       <dd className={cx('num font-display text-[26px] leading-tight font-bold sm:text-[30px]', tone === 'bad' && 'text-clay')}>{value}</dd>
       {note && <dd className="mt-0.5 text-[14px] text-mute">{note}</dd>}

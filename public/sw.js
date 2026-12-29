@@ -1,10 +1,10 @@
 // Keeps the app itself on the phone. Farm records live in IndexedDB and are not touched here.
-const CACHE = 'shamba-v1';
+const CACHE = 'shamba-v2';
 const PAGES = ['/', '/animals', '/animals/view', '/produce', '/crops', '/crops/view', '/stock', '/stock/view', '/money', '/tasks', '/reports', '/assistant', '/contacts', '/settings'];
 
 async function keepPages() {
   const cache = await caches.open(CACHE);
-  await cache.addAll(['/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png']);
+  await cache.addAll(['/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', ...['animals.json', 'grass.webp', 'soil.webp', 'road.webp', 'mulch.webp', 'tiles/grass.webp', 'tiles/bare.webp', 'tiles/road.webp'].map((f) => `/farm/${f}`)]);
   const files = new Set();
   for (const page of PAGES) {
     const res = await fetch(page, { cache: 'reload' });
@@ -35,8 +35,8 @@ self.addEventListener('activate', (e) => e.waitUntil(
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
-  if (url.pathname.startsWith('/_next/static/')) {
-    // These names change whenever their content does.
+  if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/farm/')) {
+    // Built files change name with their content. Farm pictures change only with the cache name above.
     e.respondWith(caches.match(e.request, { ignoreVary: true }).then((hit) => hit ?? fetch(e.request).then(async (res) => {
       if (res.ok) { const copy = res.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy))); }
       return res;

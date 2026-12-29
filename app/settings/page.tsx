@@ -6,6 +6,7 @@ import { LANGS, useT } from '@/lib/i18n';
 import { wipe } from '@/lib/db';
 import { download, makeBackup, restoreBackup } from '@/lib/files';
 import { Account } from '@/components/account';
+import { wants3d } from '@/components/farm-scene';
 import { useForms } from '@/components/forms';
 import { Button, Choice, Page, Section, Sheet, useToast } from '@/components/ui';
 
@@ -18,11 +19,13 @@ export default function Settings() {
   const router = useRouter();
   const file = useRef<HTMLInputElement>(null);
   const [theme, setTheme] = useState('system');
+  const [scene, setScene] = useState('on');
   const [install, setInstall] = useState<InstallEvent | null>(null);
   const [erase, setErase] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   useEffect(() => {
     setTheme(localStorage.getItem('theme') ?? 'system');
+    setScene(wants3d() ? 'on' : 'off');
     const f = (e: Event) => { e.preventDefault(); setInstall(e as InstallEvent); };
     addEventListener('beforeinstallprompt', f);
     return () => removeEventListener('beforeinstallprompt', f);
@@ -44,6 +47,7 @@ export default function Settings() {
           <Button className="mt-4 dark:!bg-deep dark:!text-ondeep" onClick={() => forms.farm(undefined, async () => { await wipe(); router.push('/'); })}>{t('Set up my farm')}</Button></div>}
         <Section title={t('Language')}><div className="flex"><Choice label={t('Language')} value={lang} onChange={setLang} options={LANGS} /></div></Section>
         <Section title={t('Look')}><div className="flex"><Choice label={t('Look')} value={theme} onChange={pickTheme} options={[{ id: 'system', label: t('Same as phone') }, { id: 'light', label: t('Light') }, { id: 'dark', label: t('Dark') }]} /></div></Section>
+        <Section title={t('Farm pictures')}><div className="flex"><Choice label={t('Farm pictures')} value={scene} onChange={(x) => { setScene(x); localStorage.setItem('scene', x); }} options={[{ id: 'on', label: t('In 3D') }, { id: 'off', label: t('Simple, saves battery') }]} /></div></Section>
         {!demo && <Section title={t('Farm')}><div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-soft p-5"><div><p className="font-display text-xl font-bold">{farm!.name}</p><p className="text-mute">{[farm!.owner, farm!.place, farm!.currency].filter(Boolean).join(' · ')}</p></div><Button look="plain" small onClick={() => forms.farm(farm!)}>{t('Edit')}</Button></div></Section>}
         <Section title={t('Account and sharing')}><Account /></Section>
         {install && <Section title={t('Put it on your phone')}><p className="mb-3 text-mute">{t('Opens like any other app, also without internet.')}</p><Button look="sun" onClick={async () => { await install.prompt(); setInstall(null); }}>{t('Install Shamba Pro')}</Button></Section>}
